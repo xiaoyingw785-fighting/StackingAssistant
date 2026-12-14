@@ -1,0 +1,17 @@
+{
+  "subsystem": "md_struct_team",
+  "subsystemLabel": "外部导入网格",
+  "baselineVersion": "v1.2",
+  "updatedAt": "2026-12-14T06:43:18.798Z",
+  "note": "可直接编辑此文件中的 l/w/h 尺寸并保存，模拟子系统细化后回传热更新",
+  "deliverables": [
+    {
+      "code": "VC_SHIELD_MODU",
+      "name": "vc_shield_module.stl",
+      "version": "1.0",
+      "l": 18,
+      "w": 22,
+      "h": 3.2
+    }
+  ]
+}

@@ -1,0 +1,663 @@
+{
+  "protocol": "STACKING_CREO_ASYNC_JUMP_V3",
+  "precision_mm": 0.001,
+  "generatedAt": "2026-12-14T07:46:39.132Z",
+  "schemeId": "flagship-left-deco",
+  "schemeName": "方案A：参考图同款 L型侧置主板 + 纵向黑皮大电池总成",
+  "baselineVersion": "v2.0",
+  "skeletonModel": "Top_Skeleton.prt",
+  "skeletonTarget": "Top_Skeleton.prt::CSYS_MIDFRAME_BOSS_BRAC",
+  "brepWatchDir": "D:\\StackingAssistant\\data\\brep",
+  "expectedStepReturnFile": "D:\\StackingAssistant\\data\\brep\\MIDFRAME_BOSS_BRAC.step",
+  "focusTarget": {
+    "id": "inst_brep_mxmyy975",
+    "code": "MIDFRAME_BOSS_BRAC",
+    "name": "MIDFRAME_BOSS_BRACKET.step",
+    "kind": "rigid",
+    "csys": "CSYS_MIDFRAME_BOSS_BRAC",
+    "skeletonTarget": "Top_Skeleton.prt::CSYS_MIDFRAME_BOSS_BRAC",
+    "stepFile": "MIDFRAME_BOSS_BRACKET.step",
+    "pose": {
+      "cx_mm": 75.5,
+      "cy_mm": 37.8,
+      "z0_mm": 1.15,
+      "rotZ_deg": 0
+    },
+    "transformMatrix4x4": [
+      [
+        1,
+        0,
+        0,
+        75.5
+      ],
+      [
+        0,
+        1,
+        0,
+        37.8
+      ],
+      [
+        0,
+        0,
+        1,
+        1.15
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "envelope_mm": {
+      "length": 22,
+      "width": 16,
+      "height": 3.6,
+      "safetyMargin": 0.15
+    }
+  },
+  "keepouts": [
+    {
+      "id": "ko_midframe_cutout_mxmyy0ss",
+      "code": "KO_CUTOUT_1",
+      "name": "中框减胶避让槽 #1",
+      "kind": "midframe_cutout",
+      "targetHost": "MIDFRAME_SKELETON.prt",
+      "csys": "CSYS_CUTOUT_1",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_CUTOUT_1",
+      "pose": {
+        "cx_mm": 20.2,
+        "cy_mm": 14.5,
+        "z0_mm": 0.25,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          20.2
+        ],
+        [
+          0,
+          1,
+          0,
+          14.5
+        ],
+        [
+          0,
+          0,
+          1,
+          0.25
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "cutoutDimensions_mm": {
+        "length": 23.375,
+        "width": 13.26,
+        "height": 0.45,
+        "tolerance_mm": 0
+      },
+      "note": ""
+    }
+  ],
+  "cameraViewport": {
+    "eye": {
+      "x": 0,
+      "y": 142,
+      "z": 118
+    },
+    "target": {
+      "x": 0,
+      "y": 3.5,
+      "z": 0
+    },
+    "up": {
+      "x": 0,
+      "y": 0,
+      "z": 1
+    },
+    "fov_deg": 42,
+    "creoViewRotation3x3": [
+      [
+        -1,
+        0,
+        0
+      ],
+      [
+        0,
+        -0.648525,
+        0.761193
+      ],
+      [
+        0,
+        0.761193,
+        0.648525
+      ]
+    ]
+  },
+  "skeletonBindings": [
+    {
+      "id": "inst_cam_dual",
+      "code": "CAM_DUAL_ASSY",
+      "name": "纵置双摄连体总成 (含双FPC)",
+      "subsystem": "camera_team",
+      "csys": "CSYS_CAM_DUAL",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_CAM_DUAL",
+      "stepFile": "CAM_DUAL_ASSY.step",
+      "pose": {
+        "cx_mm": 20.2,
+        "cy_mm": 14.5,
+        "z0_mm": 0.75,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          20.2
+        ],
+        [
+          0,
+          1,
+          0,
+          14.5
+        ],
+        [
+          0,
+          0,
+          1,
+          0.75
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 27.5,
+        "width": 15.6,
+        "height": 6.45,
+        "safetyMargin": 0.2
+      }
+    },
+    {
+      "id": "inst_truedepth",
+      "code": "TRUEDEPTH_ASSY",
+      "name": "原深感前摄点阵排线总成",
+      "subsystem": "camera_team",
+      "csys": "CSYS_TRUEDEPTH",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_TRUEDEPTH",
+      "stepFile": "TRUEDEPTH_ASSY.step",
+      "pose": {
+        "cx_mm": 11.8,
+        "cy_mm": 43,
+        "z0_mm": 1.65,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          11.8
+        ],
+        [
+          0,
+          1,
+          0,
+          43
+        ],
+        [
+          0,
+          0,
+          1,
+          1.65
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 12.5,
+        "width": 31,
+        "height": 4.35,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_earpiece",
+      "code": "EARPIECE_BOX",
+      "name": "顶部异形听筒音腔模组",
+      "subsystem": "acoustic_team",
+      "csys": "CSYS_EARPIECE",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_EARPIECE",
+      "stepFile": "EARPIECE_BOX.step",
+      "pose": {
+        "cx_mm": 27.5,
+        "cy_mm": 36.8,
+        "z0_mm": 1.45,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          27.5
+        ],
+        [
+          0,
+          1,
+          0,
+          36.8
+        ],
+        [
+          0,
+          0,
+          1,
+          1.45
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 14.8,
+        "width": 17.5,
+        "height": 4.2,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_mlb",
+      "code": "MLB_LOGIC_PCB",
+      "name": "狭长异形高密度双层主板",
+      "subsystem": "ee_pcb_team",
+      "csys": "SKEL_MLB_PCB",
+      "skeletonTarget": "Top_Skeleton.prt::SKEL_MLB_PCB",
+      "stepFile": "MLB_LOGIC_PCB.step",
+      "pose": {
+        "cx_mm": 69.5,
+        "cy_mm": 61.2,
+        "z0_mm": 1.15,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          69.5
+        ],
+        [
+          0,
+          1,
+          0,
+          61.2
+        ],
+        [
+          0,
+          0,
+          1,
+          1.15
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 65,
+        "width": 20.2,
+        "height": 3.85,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_cowling",
+      "code": "EMI_COWLING",
+      "name": "异形冲压不锈钢B2B压片",
+      "subsystem": "md_struct_team",
+      "csys": "CSYS_COWLING_1",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_COWLING_1",
+      "stepFile": "EMI_COWLING.step",
+      "pose": {
+        "cx_mm": 58,
+        "cy_mm": 60.5,
+        "z0_mm": 5.15,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          58
+        ],
+        [
+          0,
+          1,
+          0,
+          60.5
+        ],
+        [
+          0,
+          0,
+          1,
+          5.15
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 26,
+        "width": 15,
+        "height": 0.75,
+        "safetyMargin": 0.1
+      }
+    },
+    {
+      "id": "inst_bat",
+      "code": "LI_ION_BAT",
+      "name": "黑皮锂离子电芯 (含侧FPC)",
+      "subsystem": "power_team",
+      "csys": "SKEL_BAT_CLAIM",
+      "skeletonTarget": "Top_Skeleton.prt::SKEL_BAT_CLAIM",
+      "stepFile": "LI_ION_BAT.step",
+      "pose": {
+        "cx_mm": 82.8,
+        "cy_mm": 26.2,
+        "z0_mm": 0.9,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          82.8
+        ],
+        [
+          0,
+          1,
+          0,
+          26.2
+        ],
+        [
+          0,
+          0,
+          1,
+          0.9
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 90.5,
+        "width": 42,
+        "height": 5.35,
+        "safetyMargin": 0.3
+      }
+    },
+    {
+      "id": "inst_sim_reader",
+      "code": "SIM_READER_ASSY",
+      "name": "不锈钢SIM读卡座+镂空卡托",
+      "subsystem": "ee_pcb_team",
+      "csys": "CSYS_SIM_READER",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_SIM_READER",
+      "stepFile": "SIM_READER_ASSY.step",
+      "pose": {
+        "cx_mm": 112.5,
+        "cy_mm": 62.5,
+        "z0_mm": 1.25,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          112.5
+        ],
+        [
+          0,
+          1,
+          0,
+          62.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.25
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 16.2,
+        "width": 17.5,
+        "height": 2.45,
+        "safetyMargin": 0.12
+      }
+    },
+    {
+      "id": "inst_taptic",
+      "code": "TAPTIC_ENGINE",
+      "name": "Taptic Engine 横向线性马达",
+      "subsystem": "acoustic_team",
+      "csys": "CSYS_TAPTIC",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_TAPTIC",
+      "stepFile": "TAPTIC_ENGINE.step",
+      "pose": {
+        "cx_mm": 136,
+        "cy_mm": 18.2,
+        "z0_mm": 1.05,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          136
+        ],
+        [
+          0,
+          1,
+          0,
+          18.2
+        ],
+        [
+          0,
+          0,
+          1,
+          1.05
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 11,
+        "width": 26.5,
+        "height": 4.25,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_tail_flex",
+      "code": "TAIL_PLUG_FLEX",
+      "name": "尾插与底部异形主排线总成",
+      "subsystem": "ee_pcb_team",
+      "csys": "CSYS_TAIL_PLUG",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_TAIL_PLUG",
+      "stepFile": "TAIL_PLUG_FLEX.step",
+      "pose": {
+        "cx_mm": 139.2,
+        "cy_mm": 41,
+        "z0_mm": 1.15,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          139.2
+        ],
+        [
+          0,
+          1,
+          0,
+          41
+        ],
+        [
+          0,
+          0,
+          1,
+          1.15
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 18.5,
+        "width": 24.5,
+        "height": 3.45,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_btm_spk",
+      "code": "SPK_BTM_LBOX",
+      "name": "底部L型异形外放音腔",
+      "subsystem": "acoustic_team",
+      "csys": "CSYS_SPK_BTM",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_SPK_BTM",
+      "stepFile": "SPK_BTM_LBOX.step",
+      "pose": {
+        "cx_mm": 135.5,
+        "cy_mm": 63,
+        "z0_mm": 1.15,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          135.5
+        ],
+        [
+          0,
+          1,
+          0,
+          63
+        ],
+        [
+          0,
+          0,
+          1,
+          1.15
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 16.5,
+        "width": 17.2,
+        "height": 4.5,
+        "safetyMargin": 0.15
+      }
+    },
+    {
+      "id": "inst_brep_mxmyy975",
+      "code": "MIDFRAME_BOSS_BRAC",
+      "name": "MIDFRAME_BOSS_BRACKET.step",
+      "subsystem": "md_struct_team",
+      "csys": "CSYS_MIDFRAME_BOSS_BRAC",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_MIDFRAME_BOSS_BRAC",
+      "stepFile": "MIDFRAME_BOSS_BRACKET.step",
+      "pose": {
+        "cx_mm": 75.5,
+        "cy_mm": 37.8,
+        "z0_mm": 1.15,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          75.5
+        ],
+        [
+          0,
+          1,
+          0,
+          37.8
+        ],
+        [
+          0,
+          0,
+          1,
+          1.15
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 22,
+        "width": 16,
+        "height": 3.6,
+        "safetyMargin": 0.15
+      }
+    }
+  ]
+}

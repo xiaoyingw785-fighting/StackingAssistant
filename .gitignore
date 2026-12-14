@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Runtime & Desktop temporary profiles / logs
+*.log
+npm-debug.log*
+.desktop-profile/
+desktop/.profile/
+desktop/.user-data/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

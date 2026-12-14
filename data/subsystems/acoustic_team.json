@@ -1,0 +1,33 @@
+{
+  "subsystem": "acoustic_team",
+  "subsystemLabel": "声学马达组",
+  "baselineVersion": "v1.2",
+  "updatedAt": "2026-12-14T06:43:18.798Z",
+  "note": "可直接编辑此文件中的 l/w/h 尺寸并保存，模拟子系统细化后回传热更新",
+  "deliverables": [
+    {
+      "code": "AAC_RCV",
+      "name": "顶部微缝听筒模组",
+      "version": "1.0",
+      "l": 6,
+      "w": 13,
+      "h": 3.5
+    },
+    {
+      "code": "SPK_BTM",
+      "name": "底部超线性扬声器",
+      "version": "1.0",
+      "l": 15,
+      "w": 23,
+      "h": 4.6
+    },
+    {
+      "code": "X_MOTOR",
+      "name": "X轴宽频线性马达",
+      "version": "1.0",
+      "l": 14,
+      "w": 16,
+      "h": 4.1
+    }
+  ]
+}

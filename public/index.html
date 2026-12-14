@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StackingAssistant Desktop v3.0 · 手机异形堆叠总成与 OCCT B-Rep 微米精算台</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/",
+        "three-mesh-bvh": "/vendor/three-mesh-bvh/build/index.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 顶部主控栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">Desktop v3.0</span>
+      <span>StackingAssistant 异形堆叠 &amp; B-Rep 精算台</span>
+    </div>
+
+    <div class="toolbar-group">
+      <select id="schemeSelect" class="select-ctrl" title="切换本地堆叠方案"></select>
+      <button id="btnCompareSchemes" class="btn btn-cyan" title="并排对比所有本地堆叠方案核心指标">方案对比</button>
+      <button id="btnSaveScheme" class="btn" title="保存当前修改与预留区到本地 JSON">保存</button>
+      <button id="btnBranchScheme" class="btn" title="复制当前布局建立 A/B 对比新分支">新建分支</button>
+      <button id="btnExportGlb" class="btn" title="将当前真机异形三维装配体导出并保存为本地 .glb 轻量化文件">导出.GLB</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnModePlane" class="btn active" title="家装式平面直拖模式 (60FPS Tier-1 粗筛)">直拖摆放</button>
+      <button id="btnModeGizmo" class="btn" title="三轴精确移动 Gizmo (快捷键 G)">三轴微调</button>
+      <button id="btnRotate90" class="btn" title="选中器件/预留区顺时针旋转 90° (快捷键 R)">旋转90°</button>
+
+      <div class="combo-ctrl" title="在 3D 视口一键创建 0.001mm 级架构空间预留与避让槽">
+        <select id="keepoutPresetSelect" class="select-ctrl select-compact">
+          <option value="midframe_cutout">中框减胶避让槽</option>
+          <option value="antenna_keepout">RF天线净空禁布区</option>
+          <option value="fpc_corridor">FPC过线预留通道</option>
+        </select>
+        <button id="btnAddKeepout" class="btn btn-keepout">+ 预留/避让槽</button>
+      </div>
+
+      <button id="btnSnapToggle" class="btn active">磁吸: 开</button>
+      <button id="btnEnvToggle" class="btn">包络框: 隐</button>
+      <button id="btnDisplayToggle" class="btn" title="显示或隐藏顶部全面屏与双排线总成">前屏: 隐</button>
+      <div class="btn" style="cursor:default;gap:5px;padding:3px 7px;" title="拖动滑块查看真机分层爆炸拆解态">
+        <span>爆炸拆解</span>
+        <input id="explodeSlider" type="range" min="0" max="100" value="0" style="width:58px;cursor:pointer;" />
+      </div>
+      <button id="btnCam3D" class="btn">3D轴测</button>
+      <button id="btnCamTop" class="btn">俯视图</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnRunTier2" class="btn btn-precision" title="立即调用 OpenCASCADE C++ B-Rep 内核执行 0.001mm 曲面级最近点精算">
+        0.001mm 精检
+      </button>
+      <button id="btnPublishContract" class="btn btn-primary" title="导出 Top_Skeleton 空间契约矩阵 JSON 与 CSV 并下发各子系统目录">
+        发布基线 &amp; 骨架契约
+      </button>
+    </div>
+  </header>
+
+  <!-- 三栏主工作台 -->
+  <main class="workspace">
+    <!-- 左侧：异形总成器件库 + B-Rep STEP/外部模型 + 装配与预留结构树 -->
+    <aside class="side-panel left">
+      <div class="panel-section">
+        <div class="section-title">
+          <span>真机异形总成器件库</span>
+          <span>点击添加</span>
+        </div>
+        <div id="catalogGrid" class="catalog-grid"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">
+          <span>B-Rep 实体 &amp; 外部模型</span>
+          <label class="btn btn-sm btn-cyan" style="cursor:pointer;" title="原生支持 .step/.stp/.iges/.brep 自动离散双模态载入，以及 .stl/.glb/.gltf">
+            导入 STEP/GLB
+            <input id="fileUploadMesh" type="file" accept=".step,.stp,.iges,.igs,.brep,.stl,.glb,.gltf" style="display:none;" />
+          </label>
+        </div>
+        <div class="sublist-caption">OCCT B-Rep 零件库 (data/brep/*.step)</div>
+        <div id="brepModelsList" class="tree-list" style="margin-bottom:8px;"></div>
+        <div class="sublist-caption">本地网格资产 (data/models)</div>
+        <div id="localModelsList" class="tree-list"></div>
+      </div>
+
+      <div class="panel-section" style="flex:1;">
+        <div class="section-title">
+          <span>整机装配 &amp; 预留结构树</span>
+          <span id="partCountBadge">0 器件</span>
+        </div>
+        <div id="assemblyTree" class="tree-list"></div>
+      </div>
+    </aside>
+
+    <!-- 中间：Three.js 3D 交互视口 + 底部实时阶梯层叠剖面图 -->
+    <section class="center-stage">
+      <div id="viewport3d" class="viewport-wrap">
+        <!-- 顶部左侧：OCCT B-Rep 内核 & Creo Bridge 实时状态胶囊 -->
+        <div id="kernelStatusPill" class="kernel-status-pill" title="点击立即刷新 OpenCASCADE 几何侧车与 Creo 桥接状态">
+          <span id="kernelStatusDot" class="kernel-dot online"></span>
+          <span id="kernelStatusText">OCCT B-Rep 内核: 在线 (0.001mm) | Creo Bridge: 就绪</span>
+        </div>
+
+        <!-- 顶部右侧：SSE 热更新监听胶囊 -->
+        <div class="sse-indicator">
+          <span class="pulse-dot"></span>
+          <span id="watchStatusText">正在监听本地 data/brep &amp; subsystems 热更新</span>
+        </div>
+
+        <div class="viewport-hud">
+          直拖: <b>Tier-1 &lt;2ms</b> 60FPS 粗筛 · 松手 220ms 自动触发 <b>OCCT 0.001mm B-Rep</b> 三维微米标尺 · <b>R</b> 旋转 · <b>方向键</b> (<b>Alt</b>=0.005mm) 微调
+        </div>
+      </div>
+
+      <!-- 底部联动的 2D 工程阶梯剖面视图 -->
+      <div class="section-dock">
+        <div class="section-bar">
+          <div class="toolbar-group">
+            <strong>实时 Z 向阶梯层叠与避让槽剖面</strong>
+            <select id="sectionAxisSelect" class="select-ctrl" style="padding:2px 6px;">
+              <option value="y">A-A 纵向剖面 (切过主板/压片/电池/避让槽)</option>
+              <option value="x">B-B 横向剖面 (沿宽度 Y 展开)</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input id="chk3dClip" type="checkbox" />
+              <span>3D模型同步切开</span>
+            </label>
+          </div>
+          <div class="toolbar-group" style="flex:1;max-width:340px;">
+            <span id="sectionPosLabel" style="font-family:monospace;min-width:75px;">Y = 61.0mm</span>
+            <input id="sectionSlider" type="range" min="2" max="73" step="0.5" value="61.0" style="width:100%;" />
+          </div>
+        </div>
+        <div class="section-canvas-wrap">
+          <canvas id="sectionCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧：双级空间核算 + Tier-2 微米精算表 + 0.001mm 属性微调 + Creo 双向桥接 + 子系统热更新 -->
+    <aside class="side-panel right">
+      <div class="panel-section">
+        <div class="section-title">
+          <span>实时空间核算看板</span>
+          <span id="baselineBadge" style="color:#7dd3fc;">v3.0</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-card-wide">
+            <div class="kpi-head-row">
+              <span class="kpi-label">异形最小净空 (双级联动)</span>
+              <span id="clearanceTierBadge" class="tier-badge tier-1">Tier-1 实时粗筛 (&lt;2ms)</span>
+            </div>
+            <div id="kpiClearance" class="kpi-val kpi-val-lg">-- mm</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">黑皮电芯预估容量</div>
+            <div id="kpiBattery" class="kpi-val" style="color:#fbbf24;">-- mAh</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">内腔体积占空比</div>
+            <div id="kpiUtil" class="kpi-val">-- %</div>
+          </div>
+          <div class="kpi-card kpi-card-wide kpi-inline-row">
+            <span class="kpi-label">峰值堆叠总厚 (含后盖)</span>
+            <span id="kpiPeakZ" class="kpi-val" style="margin-top:0;">-- mm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">
+          <span>干涉审计 &amp; B-Rep 0.001mm 精算对</span>
+          <span id="issueSummaryBadge">检测中</span>
+        </div>
+        <div id="issueList" class="issue-list"></div>
+
+        <div class="tier2-table-wrap">
+          <div class="tier2-table-head">
+            <span>Tier-2 高风险候选对精算表</span>
+            <span id="tier2StatusNote" class="tier2-note">等待精算...</span>
+          </div>
+          <table class="tier2-table">
+            <thead>
+              <tr>
+                <th>零件对</th>
+                <th>Tier-1 粗筛</th>
+                <th>Tier-2 B-Rep 真值</th>
+              </tr>
+            </thead>
+            <tbody id="tier2PairTableBody">
+              <tr>
+                <td colspan="3" class="tier2-empty">正在准备高风险候选对...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">
+          <span id="inspectorTitle">选中位姿 &amp; 0.001mm 尺寸</span>
+          <button id="btnDeletePart" class="btn btn-sm" style="color:#f87171;">删除器件</button>
+        </div>
+        <div id="inspectorEmpty" style="color:var(--text-muted);font-size:12px;display:none;">
+          请在 3D 画布、剖面图或装配树中点击选择器件或预留区
+        </div>
+        <div id="inspectorForm">
+          <div style="margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+              <strong id="inspName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">--</strong>
+              <span id="inspModalityBadge" class="modality-badge" style="display:none;">B-Rep+GLB</span>
+            </div>
+            <code id="inspCsys" style="font-size:10px;color:#7dd3fc;background:#0d1424;padding:2px 5px;border-radius:4px;flex-shrink:0;">CSYS_*</code>
+          </div>
+
+          <div id="keepoutKindRow" class="keepout-meta-row" style="display:none;">
+            <label class="field-label" style="margin-bottom:5px;">
+              <span>空间预留/避让类型</span>
+              <select id="inpKeepoutKind" class="select-ctrl" style="max-width:100%;width:100%;">
+                <option value="midframe_cutout">中框减胶避让槽 (不报错 · 核算口袋体积)</option>
+                <option value="antenna_keepout">RF天线净空禁布区 (零侵入硬约束)</option>
+                <option value="fpc_corridor">FPC过线预留通道 (刚性件避让)</option>
+              </select>
+            </label>
+            <div id="keepoutVolumeReadout" class="keepout-vol-badge">预留体积: -- mm³ · 槽深: -- mm</div>
+          </div>
+
+          <div class="prop-grid">
+            <label class="field-label">
+              <span>基准 X (mm)</span>
+              <input id="inpCx" class="num-input" type="number" step="0.005" />
+            </label>
+            <label class="field-label">
+              <span>基准 Y (mm)</span>
+              <input id="inpCy" class="num-input" type="number" step="0.005" />
+            </label>
+            <label class="field-label">
+              <span>安装底高 Z0 (mm)</span>
+              <input id="inpZ0" class="num-input" type="number" step="0.005" />
+            </label>
+            <label class="field-label">
+              <span>旋转角 RotZ (°)</span>
+              <input id="inpRotZ" class="num-input" type="number" step="15" />
+            </label>
+            <label class="field-label">
+              <span>总长 L (mm)</span>
+              <input id="inpL" class="num-input" type="number" step="0.005" min="0.5" />
+            </label>
+            <label class="field-label">
+              <span>总宽 W (mm)</span>
+              <input id="inpW" class="num-input" type="number" step="0.005" min="0.5" />
+            </label>
+            <label class="field-label">
+              <span id="lblInpH">总厚 H (mm)</span>
+              <input id="inpH" class="num-input" type="number" step="0.005" min="0.05" />
+            </label>
+            <label id="fieldMarginWrap" class="field-label">
+              <span>安全净空余量 (mm)</span>
+              <input id="inpMargin" class="num-input" type="number" step="0.005" min="0" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Creo 双向融合桥接 (Jump-to-Creo / Save-to-Reload) -->
+      <div class="panel-section creo-bridge-card">
+        <div class="section-title">
+          <span>Creo 双向融合桥接</span>
+          <span class="creo-pill">Save-to-Reload</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.42;margin-bottom:8px;">
+          将当前选中器件/避让槽与相机视角推送至 <code>Top_Skeleton</code>，并实时捕获本地 <code>.STEP</code> 保存回传：
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button id="btnCreoJump" class="btn btn-sm btn-creo-jump">
+            切入 Creo 造特征 ↗
+          </button>
+          <button id="btnCreoSimSave" class="btn btn-sm btn-creo-sim">
+            模拟 Creo 修改 .STEP 保存回传
+          </button>
+          <button id="btnOpenProjectDir" class="btn btn-sm">
+            打开本地工程目录
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">
+          <span>并行子系统回传热更新模拟</span>
+          <span>fs.watch</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <button id="btnSimCamGrow" class="btn btn-sm">模拟 [影像组] 双摄总成大底加高 +0.60mm</button>
+          <button id="btnSimBatExpand" class="btn btn-sm">模拟 [电源组] 黑皮电池加宽 +4.5mm (挤压侧置主板)</button>
+          <button id="btnSimRestore" class="btn btn-sm">模拟各子系统修正回标准异形尺寸</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- A/B 方案参数对比抽屉弹窗 -->
+  <div id="compareModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <strong style="font-size:15px;">本地堆叠方案 A/B 多维工程指标对比</strong>
+          <span style="color:var(--text-muted);font-size:12px;margin-left:10px;">实时核算电芯容量、最小净空、峰值总厚与空间预留区</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="btnRefreshCompare" class="btn btn-sm">刷新核算</button>
+          <button id="btnCloseCompareModal" class="btn btn-sm">关闭 ✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>方案名称</th>
+              <th>基线版本</th>
+              <th>电芯容量 mAh</th>
+              <th>最小净空 mm</th>
+              <th>峰值堆叠 mm</th>
+              <th>空间占空比 %</th>
+              <th>预留区数量</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

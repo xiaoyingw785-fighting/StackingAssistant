@@ -1,0 +1,33 @@
+{
+  "subsystem": "ee_pcb_team",
+  "subsystemLabel": "硬件EE子系统",
+  "baselineVersion": "v1.2",
+  "updatedAt": "2026-12-14T06:43:18.798Z",
+  "note": "可直接编辑此文件中的 l/w/h 尺寸并保存，模拟子系统细化后回传热更新",
+  "deliverables": [
+    {
+      "code": "MAIN_PCB",
+      "name": "双层堆叠主板包络",
+      "version": "1.0",
+      "l": 30,
+      "w": 64,
+      "h": 4.5
+    },
+    {
+      "code": "USB_CONN",
+      "name": "Type-C 防水尾插座",
+      "version": "1.0",
+      "l": 10.5,
+      "w": 10.2,
+      "h": 3.4
+    },
+    {
+      "code": "SIM_TRAY",
+      "name": "双面 Nano-SIM 卡座",
+      "version": "1.0",
+      "l": 15.5,
+      "w": 9.5,
+      "h": 2.6
+    }
+  ]
+}

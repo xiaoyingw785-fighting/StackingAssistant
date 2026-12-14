@@ -1,0 +1,542 @@
+{
+  "contractType": "CREO_TOP_SKELETON_SPATIAL_CONTRACT",
+  "schemeId": "flagship-left-deco",
+  "schemeName": "方案A：左上矩阵三摄 + 大电池均衡架构",
+  "baselineVersion": "v1.2",
+  "publishedAt": "2026-12-14T06:43:18.798Z",
+  "phoneBoundary_mm": {
+    "length": 160,
+    "width": 75,
+    "thickness": 8.2,
+    "wallThickness": 1.6,
+    "cornerRadius": 9.5,
+    "backCoverThickness": 0.65,
+    "screenStackThickness": 1.15
+  },
+  "spatialAudit": {
+    "minGlobalClearance": -0.08,
+    "interferenceCount": 2,
+    "warningCount": 0,
+    "batteryMah": 5819,
+    "peakStackZ": 8.2
+  },
+  "skeletonBindings": [
+    {
+      "id": "inst_cam_main",
+      "code": "CAM_MAIN",
+      "name": "一英寸大底主摄",
+      "category": "rigid",
+      "subsystem": "camera_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_CAM_MAIN",
+      "pose": {
+        "cx_mm": 21.5,
+        "cy_mm": 21,
+        "z0_mm": 0.85,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          21.5
+        ],
+        [
+          0,
+          1,
+          0,
+          21
+        ],
+        [
+          0,
+          0,
+          1,
+          0.85
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 23.5,
+        "width": 23.5,
+        "height": 6.35,
+        "safetyMargin": 0.25
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_cam_tele",
+      "code": "CAM_TELE",
+      "name": "潜望式长焦模组",
+      "category": "rigid",
+      "subsystem": "camera_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_CAM_TELE",
+      "pose": {
+        "cx_mm": 23.5,
+        "cy_mm": 43,
+        "z0_mm": 0.95,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          23.5
+        ],
+        [
+          0,
+          1,
+          0,
+          43
+        ],
+        [
+          0,
+          0,
+          1,
+          0.95
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 27,
+        "width": 14.5,
+        "height": 5.9,
+        "safetyMargin": 0.2
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_cam_ultra",
+      "code": "CAM_ULTRA",
+      "name": "超广角微距模组",
+      "category": "rigid",
+      "subsystem": "camera_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_CAM_ULTRA",
+      "pose": {
+        "cx_mm": 17,
+        "cy_mm": 60.5,
+        "z0_mm": 1.1,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          17
+        ],
+        [
+          0,
+          1,
+          0,
+          60.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 14,
+        "width": 14,
+        "height": 5.1,
+        "safetyMargin": 0.2
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_rcv",
+      "code": "AAC_RCV",
+      "name": "顶部微缝听筒模组",
+      "category": "rigid",
+      "subsystem": "acoustic_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_RCV_TOP",
+      "pose": {
+        "cx_mm": 6.2,
+        "cy_mm": 37.5,
+        "z0_mm": 2.2,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          6.2
+        ],
+        [
+          0,
+          1,
+          0,
+          37.5
+        ],
+        [
+          0,
+          0,
+          1,
+          2.2
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 6,
+        "width": 13,
+        "height": 3.5,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_pcb_main",
+      "code": "MAIN_PCB",
+      "name": "双层堆叠主板包络",
+      "category": "parametric",
+      "subsystem": "ee_pcb_team",
+      "skeletonTarget": "Top_Skeleton.prt::SKEL_PCB_MAIN",
+      "pose": {
+        "cx_mm": 53,
+        "cy_mm": 37.5,
+        "z0_mm": 1.6,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          53
+        ],
+        [
+          0,
+          1,
+          0,
+          37.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.6
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 30,
+        "width": 64,
+        "height": 4.5,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_bat",
+      "code": "BAT_CELL",
+      "name": "高硅负极电池包络",
+      "category": "parametric",
+      "subsystem": "power_team",
+      "skeletonTarget": "Top_Skeleton.prt::SKEL_BAT_CLAIM",
+      "pose": {
+        "cx_mm": 103.5,
+        "cy_mm": 37.5,
+        "z0_mm": 0.95,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          103.5
+        ],
+        [
+          0,
+          1,
+          0,
+          37.5
+        ],
+        [
+          0,
+          0,
+          1,
+          0.95
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 69,
+        "width": 65.5,
+        "height": 5.55,
+        "safetyMargin": 0.35
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_spk_btm",
+      "code": "SPK_BTM",
+      "name": "底部超线性扬声器",
+      "category": "rigid",
+      "subsystem": "acoustic_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_SPK_BTM",
+      "pose": {
+        "cx_mm": 147,
+        "cy_mm": 18,
+        "z0_mm": 1.3,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          147
+        ],
+        [
+          0,
+          1,
+          0,
+          18
+        ],
+        [
+          0,
+          0,
+          1,
+          1.3
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 15,
+        "width": 23,
+        "height": 4.6,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_usb",
+      "code": "USB_CONN",
+      "name": "Type-C 防水尾插座",
+      "category": "rigid",
+      "subsystem": "ee_pcb_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_USB_C",
+      "pose": {
+        "cx_mm": 152,
+        "cy_mm": 37.5,
+        "z0_mm": 2.1,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          152
+        ],
+        [
+          0,
+          1,
+          0,
+          37.5
+        ],
+        [
+          0,
+          0,
+          1,
+          2.1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 10.5,
+        "width": 10.2,
+        "height": 3.4,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_motor",
+      "code": "X_MOTOR",
+      "name": "X轴宽频线性马达",
+      "category": "rigid",
+      "subsystem": "acoustic_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_X_MOTOR",
+      "pose": {
+        "cx_mm": 146.5,
+        "cy_mm": 53.5,
+        "z0_mm": 1.4,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          146.5
+        ],
+        [
+          0,
+          1,
+          0,
+          53.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.4
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 14,
+        "width": 16,
+        "height": 4.1,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_sim",
+      "code": "SIM_TRAY",
+      "name": "双面 Nano-SIM 卡座",
+      "category": "rigid",
+      "subsystem": "ee_pcb_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_SIM_TRAY",
+      "pose": {
+        "cx_mm": 147,
+        "cy_mm": 67.5,
+        "z0_mm": 1.8,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          147
+        ],
+        [
+          0,
+          1,
+          0,
+          67.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.8
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 15.5,
+        "width": 9.5,
+        "height": 2.6,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": null
+    },
+    {
+      "id": "inst_mesh_mxmwouo5",
+      "code": "VC_SHIELD_MODU",
+      "name": "vc_shield_module.stl",
+      "category": "rigid",
+      "subsystem": "md_struct_team",
+      "skeletonTarget": "Top_Skeleton.prt::CSYS_VC_SHIELD_MODU",
+      "pose": {
+        "cx_mm": 80,
+        "cy_mm": 37.5,
+        "z0_mm": 1.5,
+        "rotZ_deg": 0
+      },
+      "transformMatrix4x4": [
+        [
+          1,
+          0,
+          0,
+          80
+        ],
+        [
+          0,
+          1,
+          0,
+          37.5
+        ],
+        [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "envelope_mm": {
+        "length": 18,
+        "width": 22,
+        "height": 3.2,
+        "safetyMargin": 0.15
+      },
+      "externalMesh": "/models/vc_shield_module.stl"
+    }
+  ]
+}

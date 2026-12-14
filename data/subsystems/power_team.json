@@ -1,0 +1,16 @@
+{
+  "subsystem": "power_team",
+  "subsystemLabel": "电源与电池团队",
+  "owner": "Battery-电芯组",
+  "updatedAt": "2026-12-14T14:48:00+08:00",
+  "note": "修改电芯包络尺寸并保存后，前端黑皮电芯模型将实时变形并重算 mAh 预估容量",
+  "deliverables": [
+    {
+      "code": "LI_ION_BAT",
+      "version": "2.0",
+      "l": 91.5,
+      "w": 42.5,
+      "h": 5.35
+    }
+  ]
+}
