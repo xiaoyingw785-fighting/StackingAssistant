@@ -9,7 +9,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 import { createPhoneShellGroup, createComponentNode } from './meshFactory.js';
+import { buildGeneratedMidframeGroup } from './midframeBuilder.js';
 import { createKeepoutNode } from './keepoutVisualizer.js';
+import { buildCurvedIdShellGroup } from './idShellBuilder.js';
 import { computeMagneticSnap } from './spatialEngine.js';
 
 function disposeObjectResources(root) {
@@ -45,8 +47,10 @@ export class StackingScene3D {
     this.onDragStart = callbacks.onDragStart || (() => {});
     this.onTransformChange = callbacks.onTransformChange || (() => {});
     this.onTransformCommit = callbacks.onTransformCommit || (() => {});
+    this.onPickSurfaceAnchor = callbacks.onPickSurfaceAnchor || (() => {});
 
     this.phoneSpec = { length: 151, width: 75.6, thickness: 8.3, wallThickness: 1.8, cornerRadius: 11.5 };
+    this.idConstraint = null;
     this.components = [];
     this.keepouts = [];
     this.nodeMap = new Map();
@@ -56,7 +60,13 @@ export class StackingScene3D {
     this.snapEnabled = true;
     this.showEnvelope = false;
     this.showFov = false;
-    this.showDisplayPanel = false;
+    this.showDisplayPanel = true;
+    this.showChassis = true;
+    this.showIdSurface = true;
+    this.showKeySplines = true;
+    this.pickAnchorMode = false;
+    this.showWitnessCallouts = true;
+    this.isolatedIds = null;
     this.explodeFactor = 0;
     this.dragMode = 'plane';
 
@@ -129,7 +139,20 @@ export class StackingScene3D {
     const h = Math.max(240, this.container.clientHeight);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0c1220);
+    // Creo Parametric 标志性顶部蓝灰 -> 底部浅白渐变三维画布背景
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = 4;
+    bgCanvas.height = 256;
+    const bgCtx = bgCanvas.getContext('2d');
+    const grad = bgCtx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, '#9db7d4');
+    grad.addColorStop(0.55, '#d5e2f0');
+    grad.addColorStop(1.0, '#f4f7fb');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, 4, 256);
+    const bgTex = new THREE.CanvasTexture(bgCanvas);
+    bgTex.colorSpace = THREE.SRGBColorSpace;
+    this.scene.background = bgTex;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -187,18 +210,20 @@ export class StackingScene3D {
     sideAccent.position.set(80, 40, -70);
     this.scene.add(sideAccent);
 
-    const grid = new THREE.GridHelper(240, 24, 0x283548, 0x151e2e);
+    const grid = new THREE.GridHelper(240, 24, 0x94a3b8, 0xcbd5e1);
     grid.position.y = -0.25;
     grid.raycast = () => {};
     this.scene.add(grid);
 
     this.shellHolder = new THREE.Group();
+    this.midframeHolder = new THREE.Group();
+    this.idShellHolder = new THREE.Group();
     this.partsHolder = new THREE.Group();
     this.overlayHolder = new THREE.Group();
     this.witnessHolder = new THREE.Group();
     this.witnessHolder.name = 'TIER2_MICRON_WITNESS';
     this.overlayHolder.add(this.witnessHolder);
-    this.scene.add(this.shellHolder, this.partsHolder, this.overlayHolder);
+    this.scene.add(this.shellHolder, this.midframeHolder, this.idShellHolder, this.partsHolder, this.overlayHolder);
 
     this.gizmo = new TransformControls(this.camera, this.renderer.domElement);
     this.gizmo.setSize(0.75);
@@ -290,16 +315,21 @@ export class StackingScene3D {
   }
 
   _syncDisplayPanelState() {
+    if (this.idShellHolder) {
+      // 背面后盖 + 星环 Deco 随爆炸向 +Y (背面方向) 抬升
+      this.idShellHolder.position.y = this.explodeFactor * 34.0;
+    }
     if (!this.shellGroup) return;
     const panel = this.shellGroup.getObjectByName('SCREEN_GLASS_REF');
     if (!panel) return;
     const visible = this.showDisplayPanel || this.explodeFactor > 0.03;
     panel.visible = visible;
-    panel.position.y = (this.phoneSpec.thickness - 0.65) + this.explodeFactor * 42.0;
+    // 正面前屏总成位于 Z=0 底侧（与背面 Deco 相反），爆炸时向 -Y (正面方向) 展开
+    panel.position.y = -this.explodeFactor * 26.0;
 
     const glassMesh = panel.getObjectByName('DISPLAY_GLASS_MESH');
     if (glassMesh && glassMesh.material) {
-      glassMesh.material.opacity = this.explodeFactor > 0.05 ? Math.min(0.36, 0.18 + this.explodeFactor * 0.20) : 0.18;
+      glassMesh.material.opacity = this.explodeFactor > 0.05 ? 0.85 : 0.78;
     }
   }
 
@@ -528,7 +558,111 @@ export class StackingScene3D {
     return Number.isFinite(hitA.distance) ? { distance: hitA.distance } : null;
   }
 
-  async loadScheme(phoneSpec, components, keepouts = []) {
+  async loadIdConstraint(phoneSpec, idConstraint = null) {
+    this.phoneSpec = phoneSpec || this.phoneSpec;
+    this.idConstraint = idConstraint || null;
+    this.idExternalGeo = null;
+
+    if (this.idShellHolder) {
+      disposeObjectResources(this.idShellHolder);
+      this.idShellHolder.clear();
+    }
+    this.idShellGroup = null;
+
+    if (!this.idConstraint) return;
+
+    if (this.idConstraint.surfaceUrl) {
+      try {
+        const rec = await this.loadExternalGeometry(this.idConstraint.surfaceUrl);
+        this.idExternalGeo = rec.geometry;
+      } catch (err) {
+        console.warn('Failed to load external ID surface:', this.idConstraint.surfaceUrl, err);
+      }
+    }
+
+    this.idShellGroup = buildCurvedIdShellGroup(
+      this.phoneSpec,
+      this.idConstraint,
+      this.activeClipPlanes,
+      this.idExternalGeo
+    );
+    this.idShellHolder.add(this.idShellGroup);
+    this.setIdVisibility({ showIdSurface: this.showIdSurface, showKeySplines: this.showKeySplines });
+  }
+
+  loadGeneratedMidframe(midframeData = null) {
+    disposeObjectResources(this.midframeHolder);
+    this.midframeHolder.clear();
+    this.midframeGroup = null;
+    if (!midframeData || !midframeData.generated) return null;
+
+    const { group, meta } = buildGeneratedMidframeGroup(
+      this.phoneSpec,
+      this.components,
+      this.idConstraint,
+      this.keepouts,
+      this.activeClipPlanes
+    );
+    this.midframeGroup = group;
+    this.midframeGroup.visible = midframeData.visible !== false;
+    this.midframeHolder.add(this.midframeGroup);
+    return meta;
+  }
+
+  setMidframeVisible(visible) {
+    if (this.midframeGroup) {
+      this.midframeGroup.visible = Boolean(visible);
+    }
+  }
+
+  setIdVisibility({ showIdSurface, showKeySplines } = {}) {
+    if (typeof showIdSurface === 'boolean') this.showIdSurface = showIdSurface;
+    if (typeof showKeySplines === 'boolean') this.showKeySplines = showKeySplines;
+    if (!this.idShellGroup) return;
+
+    const surfMesh = this.idShellGroup.getObjectByName('ID_SURFACE_MESH');
+    if (surfMesh) surfMesh.visible = this.showIdSurface;
+    const splinesGrp = this.idShellGroup.getObjectByName('KEY_SPLINES_GROUP');
+    if (splinesGrp) splinesGrp.visible = this.showKeySplines;
+    const anchorsGrp = this.idShellGroup.getObjectByName('OPTICAL_ANCHORS_GROUP');
+    if (anchorsGrp) anchorsGrp.visible = this.showKeySplines;
+  }
+
+  setPickAnchorMode(enabled) {
+    this.pickAnchorMode = Boolean(enabled);
+    if (this.renderer?.domElement) {
+      this.renderer.domElement.style.cursor = this.pickAnchorMode ? 'crosshair' : 'default';
+    }
+  }
+
+  evaluateIdSurfaceBvh(compId) {
+    if (!this.idShellGroup || !this.idExternalGeo) return null;
+    const surfMesh = this.idShellGroup.getObjectByName('ID_SURFACE_MESH');
+    const compNode = this.nodeMap.get(compId);
+    if (!surfMesh?.geometry?.boundsTree || !compNode) return null;
+
+    let compMesh = null;
+    compNode.traverse((m) => {
+      if (!compMesh && m.isMesh && m.geometry) {
+        if (!m.geometry.boundsTree) m.geometry.boundsTree = new MeshBVH(m.geometry);
+        compMesh = m;
+      }
+    });
+    if (!compMesh) return null;
+
+    surfMesh.updateMatrixWorld(true);
+    compMesh.updateMatrixWorld(true);
+    const compToSurf = new THREE.Matrix4().copy(surfMesh.matrixWorld).invert().multiply(compMesh.matrixWorld);
+    if (surfMesh.geometry.boundsTree.intersectsGeometry(compMesh.geometry, compToSurf)) {
+      return { distance: 0 };
+    }
+    const hitA = { point: new THREE.Vector3(), distance: Infinity, faceIndex: -1 };
+    const hitB = { point: new THREE.Vector3(), distance: Infinity, faceIndex: -1 };
+    surfMesh.geometry.boundsTree.closestPointToGeometry(compMesh.geometry, compToSurf, hitA, hitB);
+    return Number.isFinite(hitA.distance) ? { distance: hitA.distance } : null;
+  }
+
+  async loadScheme(phoneSpec, components, keepouts = [], idConstraint = null) {
     this.phoneSpec = phoneSpec;
     this.components = components || [];
     this.keepouts = keepouts || [];
@@ -539,6 +673,11 @@ export class StackingScene3D {
     this.shellGroup = createPhoneShellGroup(phoneSpec, this.activeClipPlanes);
     this.shellHolder.add(this.shellGroup);
     this._syncDisplayPanelState();
+
+    this.midframeHolder.clear();
+    this.midframeGroup = null;
+
+    await this.loadIdConstraint(phoneSpec, idConstraint);
 
     this.gizmo.detach();
     for (const node of this.nodeMap.values()) {
@@ -596,6 +735,7 @@ export class StackingScene3D {
     if (comp.id === this.selectedId) {
       this._syncGizmoAttachment();
     }
+    this._applyIsolationState();
     return node;
   }
 
@@ -621,6 +761,7 @@ export class StackingScene3D {
     if (keepout.id === this.selectedId) {
       this._syncGizmoAttachment();
     }
+    this._applyIsolationState();
     return node;
   }
 
@@ -663,10 +804,113 @@ export class StackingScene3D {
     }
   }
 
+  setChassisVisible(visible) {
+    this.showChassis = Boolean(visible);
+    if (this.shellGroup) {
+      const env = this.shellGroup.getObjectByName('ID_EXTERIOR_ENVELOPE');
+      if (env) env.visible = this.showChassis;
+    }
+    // ID_EXTERIOR_SHELL.surf 与 ID 曲面合二为一，统一受控
+    this.setIdVisibility({ showIdSurface: this.showChassis });
+  }
+
+  setWitnessVisible(visible) {
+    this.showWitnessCallouts = Boolean(visible);
+    if (this.witnessHolder) {
+      this.witnessHolder.visible = this.showWitnessCallouts;
+    }
+  }
+
+  setIsolatedIds(idCollection = null) {
+    if (!idCollection) {
+      this.isolatedIds = null;
+    } else {
+      const set = new Set(Array.isArray(idCollection) ? idCollection : [idCollection]);
+      this.isolatedIds = set.size > 0 ? set : null;
+    }
+    this._applyIsolationState();
+  }
+
+  _applyIsolationState() {
+    for (const [id, node] of this.nodeMap.entries()) {
+      const ghosted = this.isolatedIds !== null && !this.isolatedIds.has(id);
+      node.userData.isGhosted = ghosted;
+      const seenMats = new Set();
+      node.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const mat of mats) {
+          if (seenMats.has(mat)) continue;
+          seenMats.add(mat);
+          if (!mat.userData._origState) {
+            mat.userData._origState = {
+              transparent: Boolean(mat.transparent),
+              opacity: typeof mat.opacity === 'number' ? mat.opacity : 1.0,
+              depthWrite: mat.depthWrite !== false
+            };
+          }
+          if (ghosted) {
+            mat.transparent = true;
+            mat.opacity = 0.08;
+            mat.depthWrite = false;
+          } else {
+            const orig = mat.userData._origState;
+            mat.transparent = orig.transparent;
+            mat.opacity = orig.opacity;
+            mat.depthWrite = orig.depthWrite;
+          }
+          mat.needsUpdate = true;
+        }
+      });
+    }
+  }
+
+  focusItems(idOrList) {
+    const ids = Array.isArray(idOrList) ? idOrList : [idOrList];
+    const items = ids.map((id) => this._findItemById(id)).filter(Boolean);
+    if (items.length === 0) {
+      this.setCameraPreset('3d');
+      return;
+    }
+
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+
+    for (const it of items) {
+      const p = this.cadToScene(it.cx, it.cy, it.z0 + this._getExplodeOffset(it) + it.h * 0.5);
+      const hx = (it.l || 10) * 0.5;
+      const hz = (it.w || 10) * 0.5;
+      const hy = (it.h || 3) * 0.5;
+      minX = Math.min(minX, p.x - hx);
+      maxX = Math.max(maxX, p.x + hx);
+      minY = Math.min(minY, p.y - hy);
+      maxY = Math.max(maxY, p.y + hy);
+      minZ = Math.min(minZ, p.z - hz);
+      maxZ = Math.max(maxZ, p.z + hz);
+    }
+
+    const center = new THREE.Vector3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+    const span = Math.max(26, Math.hypot(maxX - minX, maxZ - minZ, maxY - minY));
+
+    if (this.camera === this.orthoCamera) {
+      this.orbit.target.set(center.x, center.y, center.z);
+      this.orthoCamera.position.set(center.x, 200, center.z + 0.001);
+      this.orthoCamera.zoom = Math.min(2.6, Math.max(1.1, 120 / span));
+      this.orthoCamera.updateProjectionMatrix();
+    } else {
+      const dist = Math.max(55, Math.min(160, span * 1.7));
+      this.orbit.target.copy(center);
+      this.perspCamera.position.set(center.x - dist * 0.16, center.y + dist * 0.78, center.z + dist * 0.65);
+    }
+    this.orbit.update();
+  }
+
   clearTier2WitnessCallouts() {
     this._lastTier2Results = [];
     this._highlightPairId = null;
     if (!this.witnessHolder) return;
+    this.witnessHolder.visible = this.showWitnessCallouts;
     disposeObjectResources(this.witnessHolder);
     this.witnessHolder.clear();
   }
@@ -677,10 +921,10 @@ export class StackingScene3D {
     canvas.height = 92;
     const ctx = canvas.getContext('2d');
 
-    const r = 14;
-    ctx.fillStyle = isHighlighted ? 'rgba(12, 24, 46, 0.96)' : 'rgba(8, 14, 27, 0.91)';
+    const r = 10;
+    ctx.fillStyle = isHighlighted ? 'rgba(255, 255, 255, 0.97)' : 'rgba(250, 252, 255, 0.94)';
     ctx.strokeStyle = borderColorCss;
-    ctx.lineWidth = isHighlighted ? 4 : 2.8;
+    ctx.lineWidth = isHighlighted ? 4.5 : 3;
 
     ctx.beginPath();
     ctx.moveTo(4 + r, 4);
@@ -697,7 +941,7 @@ export class StackingScene3D {
     ctx.stroke();
 
     // 顶部对标识
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#475569';
     ctx.font = '600 18px "Segoe UI", "Microsoft YaHei", sans-serif';
     ctx.textBaseline = 'top';
     ctx.fillText(pairTitle, 18, 13);
@@ -710,7 +954,7 @@ export class StackingScene3D {
 
     // 0.001mm 精确数值
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 31px Consolas, monospace';
     ctx.fillText(valueText, 18, 44);
 
@@ -733,6 +977,7 @@ export class StackingScene3D {
 
   renderTier2WitnessCallouts(results = [], highlightPairId = null) {
     if (!this.witnessHolder) return;
+    this.witnessHolder.visible = this.showWitnessCallouts;
     disposeObjectResources(this.witnessHolder);
     this.witnessHolder.clear();
 
@@ -784,17 +1029,17 @@ export class StackingScene3D {
       const pA = this.cadToScene(Number(wA.x), Number(wA.y), Number(wA.z) + zOffA);
       const pB = this.cadToScene(Number(wB.x), Number(wB.y), Number(wB.z) + zOffB);
 
-      let hexColor = 0x22d3ee;
-      let cssColor = '#22d3ee';
+      let hexColor = 0x007a3d;
+      let cssColor = '#007a3d';
       if (intersecting) {
-        hexColor = 0xf43f5e;
-        cssColor = '#fb7185';
+        hexColor = 0xdc2626;
+        cssColor = '#dc2626';
       } else if (exact < 0.18) {
-        hexColor = 0xf59e0b;
-        cssColor = '#fbbf24';
+        hexColor = 0xd97706;
+        cssColor = '#b45309';
       } else if (isHi) {
-        hexColor = 0x38bdf8;
-        cssColor = '#38bdf8';
+        hexColor = 0x1b6ca8;
+        cssColor = '#1b6ca8';
       }
 
       // 1. 三维最近点连线
@@ -904,6 +1149,28 @@ export class StackingScene3D {
     guideGroup.name = 'DYNAMIC_GUIDES';
 
     for (const g of snapGuides) {
+      if (g.kind === 'optical_snap') {
+        const r = Math.max(2.0, Number(g.radius) || 5.0);
+        const ringGeo = new THREE.RingGeometry(r - 0.45, r + 0.35, 36);
+        ringGeo.rotateX(-Math.PI / 2);
+        const centerPt = this.cadToScene(g.x, g.y, 10.65);
+        ringGeo.translate(centerPt.x, centerPt.y, centerPt.z);
+        const ringMesh = new THREE.Mesh(
+          ringGeo,
+          new THREE.MeshBasicMaterial({
+            color: 0x10b981,
+            transparent: true,
+            opacity: 0.95,
+            side: THREE.DoubleSide,
+            depthTest: false
+          })
+        );
+        ringMesh.renderOrder = 26;
+        ringMesh.raycast = () => {};
+        guideGroup.add(ringMesh);
+        continue;
+      }
+
       const pts =
         g.axis === 'x'
           ? [
@@ -973,7 +1240,9 @@ export class StackingScene3D {
       const hits = raycaster.intersectObjects(this.partsHolder.children, true);
       for (const h of hits) {
         const cid = h.object?.userData?.compId;
-        if (cid) return cid;
+        if (!cid) continue;
+        if (this.isolatedIds && !this.isolatedIds.has(cid)) continue;
+        return cid;
       }
       return null;
     };
@@ -981,6 +1250,22 @@ export class StackingScene3D {
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       if (this.gizmo.dragging) return;
+
+      if (this.pickAnchorMode && this.idShellHolder) {
+        updateNDC(e);
+        raycaster.setFromCamera(ndc, this.camera);
+        const surfHits = raycaster.intersectObjects(this.idShellHolder.children, true);
+        const hitSurf = surfHits.find((h) => h.object?.userData?.isIdSurface);
+        if (hitSurf) {
+          const cadPt = this.sceneToCad(hitSurf.point);
+          this.onPickSurfaceAnchor({
+            x: Number(cadPt.cx.toFixed(3)),
+            y: Number(cadPt.cy.toFixed(3)),
+            z: Number(cadPt.z0.toFixed(3))
+          });
+          return;
+        }
+      }
 
       const hitId = pickItem(e);
       if (!hitId) return;
@@ -1031,7 +1316,8 @@ export class StackingScene3D {
           rawCy,
           this.components,
           this.phoneSpec,
-          this.snapEnabled
+          this.snapEnabled,
+          this.idConstraint
         );
 
         draggingItem.cx = snapped.cx;

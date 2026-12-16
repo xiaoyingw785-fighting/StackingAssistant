@@ -1,0 +1,120 @@
+{
+  "id": "proj_mxowxnf4_s1_mxowxnf6",
+  "projectId": "proj_mxowxnf4",
+  "name": "方案1：初始基线架构",
+  "baselineVersion": "v1.0",
+  "updatedAt": "2026-12-15T16:25:33.139Z",
+  "phoneSpec": {
+    "length": 163.6,
+    "width": 79,
+    "thickness": 8.1,
+    "wallThickness": 1.6,
+    "cornerRadius": 12.5,
+    "backCoverThickness": 0.7,
+    "screenStackThickness": 1.1
+  },
+  "keepouts": [],
+  "midframe": null,
+  "components": [],
+  "idConstraint": {
+    "mode": "parametric_mate60",
+    "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+    "surfaceUrl": null,
+    "stepFile": null,
+    "zoneWalls": {
+      "backCover": 0.7,
+      "decoDome": 0.45,
+      "sideFrame": 1.6,
+      "frontScreen": 1.1
+    },
+    "decoSpec": {
+      "cx": 33.5,
+      "cy": 39.5,
+      "outerRadius": 25,
+      "innerIslandRadius": 12.5,
+      "domeExtraHeight": 2.45,
+      "stepTransitionWidth": 3
+    },
+    "backCurveSpec": {
+      "edgeDropZ": 1.85,
+      "edgeSpan": 13.5,
+      "frontEdgeDropZ": 0.85
+    },
+    "opticalAnchors": [
+      {
+        "id": "anc_main",
+        "role": "rear_camera",
+        "label": "星环主摄孔位",
+        "x": 23,
+        "y": 29,
+        "radius": 6.4,
+        "boundCode": null
+      },
+      {
+        "id": "anc_tele",
+        "role": "tele_camera",
+        "label": "星环潜望长焦孔位",
+        "x": 43,
+        "y": 30.5,
+        "radius": 5.8,
+        "boundCode": null
+      },
+      {
+        "id": "anc_ultra",
+        "role": "ultra_camera",
+        "label": "星环超广角孔位",
+        "x": 23.5,
+        "y": 49.5,
+        "radius": 5.2,
+        "boundCode": null
+      },
+      {
+        "id": "anc_flash",
+        "role": "flash_sensor",
+        "label": "星环闪光/激光孔位",
+        "x": 43,
+        "y": 48.5,
+        "radius": 3.5,
+        "boundCode": null
+      }
+    ],
+    "keySplines": [
+      {
+        "id": "sp_deco_outer",
+        "kind": "deco_outer",
+        "label": "星环外轮廓样条 (R25.0)",
+        "cx": 33.5,
+        "cy": 39.5,
+        "radius": 25,
+        "z": 10.55
+      },
+      {
+        "id": "sp_deco_inner",
+        "kind": "deco_inner",
+        "label": "星环内岛分割样条 (R12.5)",
+        "cx": 33.5,
+        "cy": 39.5,
+        "radius": 12.5,
+        "z": 10.55
+      },
+      {
+        "id": "sp_ant_top",
+        "kind": "antenna_break",
+        "label": "顶部天线断点样条",
+        "x": 16,
+        "y1": 0.5,
+        "y2": 78.5,
+        "z": 4.05
+      },
+      {
+        "id": "sp_ant_btm",
+        "kind": "antenna_break",
+        "label": "底部天线断点样条",
+        "x": 147.6,
+        "y1": 0.5,
+        "y2": 78.5,
+        "z": 4.05
+      }
+    ]
+  }
+}

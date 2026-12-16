@@ -20,6 +20,7 @@ import {
 } from './step_generator.js';
 import { writeOcctToGlbFile } from './glb_encoder.js';
 import { OcctTier2Kernel, TIER2_DEFLECTION_MM } from './analytical_solver.js';
+import { extractStepCurvesAndAnchors, generateSampleMate60IdStep } from './id_surface_parser.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -84,6 +85,12 @@ export async function startOcctServer(options = {}) {
 
   // 2. Ensure all 11 standard & structural .step B-Rep files exist in data/brep/
   await ensureDefaultStepLibrary(brepDir, { force: Boolean(options.forceRegenerateBrep) });
+
+  // 2b. Ensure sample Mate60 ID shell .step exists in data/brep/
+  const mate60IdPath = path.join(brepDir, 'MATE60_ID_SHELL.step');
+  if (options.forceRegenerateBrep || !fs.existsSync(mate60IdPath)) {
+    await generateSampleMate60IdStep(mate60IdPath);
+  }
 
   // 3. Preload all .step B-Rep shapes into persistent RAM MeshBVH cache (0.002 mm deflection)
   const kernel = new OcctTier2Kernel(occt, brepDir);
@@ -196,6 +203,62 @@ export async function startOcctServer(options = {}) {
           meshes: glbInfo.meshCount,
           triangles: glbInfo.triangles,
           bvhTriangles: record.triangles,
+          elapsedMs
+        });
+        return;
+      }
+
+      // ----------------------------------------------------------------------
+      // 3b. POST /occt/parse-id-step
+      //     Parses an ID surface .step/.stp file: exports .glb + extracts optical hole anchors & Deco key splines
+      // ----------------------------------------------------------------------
+      if (req.method === 'POST' && pathname === '/occt/parse-id-step') {
+        const t0 = performance.now();
+        const body = await readJsonBody(req);
+        const rawStepInput = body.stepPath || body.filePath || body.stepFile || body.filename;
+        if (!rawStepInput) {
+          sendJson(res, 400, { ok: false, error: 'Missing required parameter: stepPath' });
+          return;
+        }
+
+        const stepPath = path.isAbsolute(rawStepInput)
+          ? rawStepInput
+          : path.resolve(brepDir, path.basename(rawStepInput));
+
+        if (!fs.existsSync(stepPath)) {
+          sendJson(res, 404, { ok: false, error: `ID STEP file not found: ${stepPath}` });
+          return;
+        }
+
+        const baseName = path.basename(stepPath);
+        const stem = baseName.replace(/\.[^.]+$/, '');
+        const outputGlbPath = body.outputGlbPath || body.glbPath || path.join(DEFAULT_MODELS_DIR, `${stem}.glb`);
+        const linearDeflection = Number(body.linearDeflection) > 0 ? Number(body.linearDeflection) : 0.025;
+
+        const rawBuf = fs.readFileSync(stepPath);
+        const occtRes = kernel.readCadBufferWithOcct(rawBuf, path.extname(stepPath), linearDeflection);
+        if (!occtRes || !occtRes.success) {
+          sendJson(res, 422, { ok: false, error: `OpenCASCADE failed to triangulate ID STEP file: ${stepPath}` });
+          return;
+        }
+
+        const glbInfo = await writeOcctToGlbFile(occtRes, outputGlbPath, {
+          sceneName: stem
+        });
+
+        const stepText = rawBuf.toString('utf8');
+        const { opticalAnchors, keySplines } = extractStepCurvesAndAnchors(stepText);
+
+        const elapsedMs = Number((performance.now() - t0).toFixed(2));
+        sendJson(res, 200, {
+          ok: true,
+          stepPath,
+          size_mm: glbInfo.size_mm,
+          triangles: glbInfo.triangles,
+          meshes: glbInfo.meshCount,
+          glbPath: glbInfo.glbPath,
+          opticalAnchors,
+          keySplines,
           elapsedMs
         });
         return;
@@ -358,6 +421,7 @@ export async function startOcctServer(options = {}) {
           'GET /occt/health',
           'POST /occt/tier2-clearance',
           'POST /occt/convert-step',
+          'POST /occt/parse-id-step',
           'POST /occt/modify-step'
         ]
       });

@@ -1,0 +1,1016 @@
+{
+  "defaultProjectId": "proj_flagship_2026",
+  "projects": [
+    {
+      "id": "proj_flagship_2026",
+      "name": "Project-Slim 旗舰机项目",
+      "description": "默认旗舰直板机 & Mate60 星环四曲方案集",
+      "phoneSpec": {
+        "length": 151,
+        "width": 75.6,
+        "thickness": 8.3,
+        "wallThickness": 1.8,
+        "cornerRadius": 11.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset_flagship",
+        "sourceFile": null,
+        "label": "标准旗舰直板 Top Skeleton"
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-14T14:30:00+08:00"
+    },
+    {
+      "id": "proj_mxowsrr6",
+      "name": "E2E_TopSkel_Mate60",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.65,
+        "width": 79,
+        "thickness": 2.55,
+        "wallThickness": 1.6,
+        "cornerRadius": 11,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "imported_step",
+        "sourceFile": "MATE60_ID_SHELL.step",
+        "label": "导入骨架 STEP: MATE60_ID_SHELL.step (163.65×79×2.55mm, 4 孔位)",
+        "idConstraint": {
+          "mode": "imported_surface",
+          "stepFile": "MATE60_ID_SHELL.step",
+          "surfaceUrl": "/models/MATE60_ID_SHELL.glb?t=1797351705080",
+          "label": "项目 Top Skeleton: MATE60_ID_SHELL.step",
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "opticalAnchors": [
+            {
+              "id": "#1913",
+              "name": "REAR_CAMERA_APERTURE",
+              "cx": -55.2,
+              "cy": 13.2,
+              "z": 2.3,
+              "radius": 6.4,
+              "suggestedRole": "rear_camera"
+            },
+            {
+              "id": "#1916",
+              "name": "TELE_CAMERA_APERTURE",
+              "cx": -28.8,
+              "cy": 13.2,
+              "z": 2.3,
+              "radius": 5.8,
+              "suggestedRole": "tele_camera"
+            },
+            {
+              "id": "#1919",
+              "name": "ULTRA_CAMERA_APERTURE",
+              "cx": -55.2,
+              "cy": -13.2,
+              "z": 2.3,
+              "radius": 5.2,
+              "suggestedRole": "ultra_camera"
+            },
+            {
+              "id": "#1922",
+              "name": "FLASH_SENSOR_APERTURE",
+              "cx": -28.8,
+              "cy": -13.2,
+              "z": 2.3,
+              "radius": 3.5,
+              "suggestedRole": "flash_sensor"
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "#1907",
+              "name": "DECO_OUTER_RING",
+              "type": "circle",
+              "cx": -42,
+              "cy": 0,
+              "z": 2.3,
+              "radius": 25,
+              "closed": true,
+              "suggestedRole": "deco_outer"
+            },
+            {
+              "id": "#1910",
+              "name": "DECO_INNER_RING",
+              "type": "circle",
+              "cx": -42,
+              "cy": 0,
+              "z": 2.3,
+              "radius": 12.5,
+              "closed": true,
+              "suggestedRole": "deco_inner"
+            },
+            {
+              "id": "#1932",
+              "name": "MATE60_BACK_CONTOUR_SPLINE",
+              "type": "b_spline",
+              "degree": 3,
+              "closed": true,
+              "cx": -9.092,
+              "cy": -3.333,
+              "z": 0.8,
+              "controlPoints": [
+                {
+                  "x": -81.825,
+                  "y": -30,
+                  "z": 0.8
+                },
+                {
+                  "x": -81.825,
+                  "y": 30,
+                  "z": 0.8
+                },
+                {
+                  "x": -72,
+                  "y": 39.5,
+                  "z": 0.8
+                },
+                {
+                  "x": 72,
+                  "y": 39.5,
+                  "z": 0.8
+                },
+                {
+                  "x": 81.825,
+                  "y": 30,
+                  "z": 0.8
+                },
+                {
+                  "x": 81.825,
+                  "y": -30,
+                  "z": 0.8
+                },
+                {
+                  "x": 72,
+                  "y": -39.5,
+                  "z": 0.8
+                },
+                {
+                  "x": -72,
+                  "y": -39.5,
+                  "z": 0.8
+                },
+                {
+                  "x": -81.825,
+                  "y": -30,
+                  "z": 0.8
+                }
+              ],
+              "suggestedRole": "contour_spline"
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:21:45.475Z"
+    },
+    {
+      "id": "proj_mxowxnf4",
+      "name": "新手机项目 3",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:25:33.137Z"
+    },
+    {
+      "id": "proj_mxowyd2q",
+      "name": "新手机项目 4",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:26:06.386Z"
+    },
+    {
+      "id": "proj_mxowzpd9",
+      "name": "新手机项目 5",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:27:08.973Z"
+    },
+    {
+      "id": "proj_mxox5mh2",
+      "name": "新手机项目 6",
+      "description": "",
+      "phoneSpec": {
+        "length": 158,
+        "width": 75,
+        "thickness": 7.9,
+        "wallThickness": 1.6,
+        "cornerRadius": 10.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "BAR_STANDARD_SKEL",
+        "label": "标准直板 ID 基准骨架 (158×75×7.9mm)",
+        "idConstraint": null
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:31:45.158Z"
+    },
+    {
+      "id": "proj_mxox5ve2",
+      "name": "新手机项目 7",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.65,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.5,
+        "cornerRadius": 12,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.65×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 星环四曲 ID 骨架",
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.5,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 34,
+            "cy": 39.5,
+            "outerRadius": 21.5,
+            "innerRadius": 10.5,
+            "zTop": 9.8
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "label": "主摄光学中心",
+              "cx": 22,
+              "cy": 28.5,
+              "diameter": 11.2,
+              "maxOffsetMm": 0.25
+            },
+            {
+              "id": "anc_uw",
+              "label": "超广角孔位",
+              "cx": 46,
+              "cy": 28.5,
+              "diameter": 9,
+              "maxOffsetMm": 0.25
+            },
+            {
+              "id": "anc_tele",
+              "label": "潜望长焦孔位",
+              "cx": 22,
+              "cy": 50.5,
+              "diameter": 10.4,
+              "maxOffsetMm": 0.25
+            },
+            {
+              "id": "anc_flash",
+              "label": "ToF/闪光灯孔位",
+              "cx": 46,
+              "cy": 50.5,
+              "diameter": 6.2,
+              "maxOffsetMm": 0.35
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "spl_deco",
+              "label": "星环 Deco 外圆包络",
+              "kind": "circle",
+              "cx": 34,
+              "cy": 39.5,
+              "radius": 21.5,
+              "z": 8.1
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:31:56.714Z"
+    },
+    {
+      "id": "proj_mxoxc3l8",
+      "name": "新手机项目 8",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:36:47.276Z"
+    },
+    {
+      "id": "proj_mxoxdrcs",
+      "name": "新手机项目 9",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "gaming-thermal-11",
+      "createdAt": "2026-12-15T16:38:04.732Z"
+    },
+    {
+      "id": "proj_mxoxivge",
+      "name": "Mate60_验证项目",
+      "description": "",
+      "phoneSpec": {
+        "length": 163.6,
+        "width": 79,
+        "thickness": 8.1,
+        "wallThickness": 1.6,
+        "cornerRadius": 12.5,
+        "backCoverThickness": 0.7,
+        "screenStackThickness": 1.1
+      },
+      "topSkeleton": {
+        "sourceType": "preset",
+        "sourceFile": "MATE60_STAR_RING_SKEL",
+        "label": "Mate60 星环四曲 ID 骨架 (163.6×79×8.1mm)",
+        "idConstraint": {
+          "mode": "parametric_mate60",
+          "label": "Mate60 四曲后盖 + 星环 Deco 约束",
+          "surfaceUrl": null,
+          "stepFile": null,
+          "zoneWalls": {
+            "backCover": 0.7,
+            "decoDome": 0.45,
+            "sideFrame": 1.6,
+            "frontScreen": 1.1
+          },
+          "decoSpec": {
+            "cx": 33.5,
+            "cy": 39.5,
+            "outerRadius": 25,
+            "innerIslandRadius": 12.5,
+            "domeExtraHeight": 2.45,
+            "stepTransitionWidth": 3
+          },
+          "backCurveSpec": {
+            "edgeDropZ": 1.85,
+            "edgeSpan": 13.5,
+            "frontEdgeDropZ": 0.85
+          },
+          "opticalAnchors": [
+            {
+              "id": "anc_main",
+              "role": "rear_camera",
+              "label": "星环主摄孔位",
+              "x": 23,
+              "y": 29,
+              "radius": 6.4,
+              "boundCode": null
+            },
+            {
+              "id": "anc_tele",
+              "role": "tele_camera",
+              "label": "星环潜望长焦孔位",
+              "x": 43,
+              "y": 30.5,
+              "radius": 5.8,
+              "boundCode": null
+            },
+            {
+              "id": "anc_ultra",
+              "role": "ultra_camera",
+              "label": "星环超广角孔位",
+              "x": 23.5,
+              "y": 49.5,
+              "radius": 5.2,
+              "boundCode": null
+            },
+            {
+              "id": "anc_flash",
+              "role": "flash_sensor",
+              "label": "星环闪光/激光孔位",
+              "x": 43,
+              "y": 48.5,
+              "radius": 3.5,
+              "boundCode": null
+            }
+          ],
+          "keySplines": [
+            {
+              "id": "sp_deco_outer",
+              "kind": "deco_outer",
+              "label": "星环外轮廓样条 (R25.0)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 25,
+              "z": 10.55
+            },
+            {
+              "id": "sp_deco_inner",
+              "kind": "deco_inner",
+              "label": "星环内岛分割样条 (R12.5)",
+              "cx": 33.5,
+              "cy": 39.5,
+              "radius": 12.5,
+              "z": 10.55
+            },
+            {
+              "id": "sp_ant_top",
+              "kind": "antenna_break",
+              "label": "顶部天线断点样条",
+              "x": 16,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            },
+            {
+              "id": "sp_ant_btm",
+              "kind": "antenna_break",
+              "label": "底部天线断点样条",
+              "x": 147.6,
+              "y1": 0.5,
+              "y2": 78.5,
+              "z": 4.05
+            }
+          ]
+        }
+      },
+      "defaultBomTemplateId": "flagship-bar-10",
+      "createdAt": "2026-12-15T16:42:03.326Z"
+    }
+  ]
+}

@@ -98,11 +98,13 @@ export function encodeOcctToGlbBuffer(occtResult, options = {}) {
 
   for (const mesh of occtResult.meshes) {
     const posArr = mesh?.attributes?.position?.array;
-    if (!posArr || posArr.length < 9) continue;
+    const idxArr = mesh?.index?.array;
+    if (!posArr || posArr.length < 9 || !idxArr || idxArr.length < 3) continue;
     for (let i = 0; i < posArr.length; i += 3) {
       const px = Number(posArr[i]);
       const py = Number(posArr[i + 1]);
       const pz = Number(posArr[i + 2]);
+      if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) continue;
       if (px < minX) minX = px;
       if (px > maxX) maxX = px;
       if (py < minY) minY = py;
@@ -195,9 +197,12 @@ export function encodeOcctToGlbBuffer(occtResult, options = {}) {
 
     for (let v = 0; v < vertCount; v++) {
       const i3 = v * 3;
-      const gx = Math.fround(Number(srcPos[i3]) - centerX);
-      const gy = Math.fround(Number(srcPos[i3 + 1 + 1]) - baseZ); // srcPos[i3 + 2] - baseZ
-      const gz = Math.fround(Number(srcPos[i3 + 1]) - centerY);
+      const rawX = Number(srcPos[i3]);
+      const rawY = Number(srcPos[i3 + 1]);
+      const rawZ = Number(srcPos[i3 + 2]);
+      const gx = Math.fround((Number.isFinite(rawX) ? rawX : centerX) - centerX);
+      const gy = Math.fround((Number.isFinite(rawZ) ? rawZ : baseZ) - baseZ);
+      const gz = Math.fround((Number.isFinite(rawY) ? rawY : centerY) - centerY);
 
       posFloat32[i3] = gx;
       posFloat32[i3 + 1] = gy;
@@ -313,8 +318,11 @@ export function encodeOcctToGlbBuffer(occtResult, options = {}) {
           colorGroups.set(k, { rgba, indices: [] });
         }
         const bucket = colorGroups.get(k).indices;
-        const firstTri = Math.max(0, Number(bf.first) || 0);
-        const lastTri = Math.min(triCount - 1, Number(bf.last) ?? -1);
+        const rawFirst = Number(bf.first);
+        const rawLast = Number(bf.last);
+        if (!Number.isFinite(rawFirst) || !Number.isFinite(rawLast)) continue;
+        const firstTri = Math.max(0, Math.floor(rawFirst));
+        const lastTri = Math.min(triCount - 1, Math.floor(rawLast));
         for (let t = firstTri; t <= lastTri; t++) {
           const t3 = t * 3;
           bucket.push(allIndicesFlipped[t3], allIndicesFlipped[t3 + 1], allIndicesFlipped[t3 + 2]);
@@ -332,6 +340,26 @@ export function encodeOcctToGlbBuffer(occtResult, options = {}) {
           byteOffset: 0,
           componentType: COMPONENT_TYPE_UNSIGNED_INT,
           count: grpArr.length,
+          type: 'SCALAR'
+        });
+        primitives.push({
+          attributes: { POSITION: posAcc, NORMAL: normAcc },
+          indices: idxAcc,
+          material: matIdx,
+          mode: 4
+        });
+      }
+
+      // Fallback for open shells with incomplete/empty brep_faces ranges
+      if (primitives.length === 0) {
+        const matIdx = getOrCreateMaterial(defaultMeshRgba);
+        const idxBv = appendBinChunk(allIndicesFlipped, TARGET_ELEMENT_ARRAY_BUFFER);
+        const idxAcc = accessors.length;
+        accessors.push({
+          bufferView: idxBv,
+          byteOffset: 0,
+          componentType: COMPONENT_TYPE_UNSIGNED_INT,
+          count: allIndicesFlipped.length,
           type: 'SCALAR'
         });
         primitives.push({

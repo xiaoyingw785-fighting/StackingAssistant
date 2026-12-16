@@ -1,5 +1,5 @@
-// section2d.js - 支持异形阶梯子结构与空间预留/避让槽 (Keep-Out / Midframe Cutout) 的实时工程级 Z 向层叠剖面图
-import { buildOBB2D, getComponentWorldSubVolumes } from './spatialEngine.js';
+// section2d.js - 支持异形阶梯子结构、ID四曲星环曲面实时剖切与空间预留/避让槽的实时工程级 Z 向层叠剖面图
+import { buildOBB2D, getComponentWorldSubVolumes, evaluateIdSurfaceAt } from './spatialEngine.js';
 import { getKeepoutKindMeta } from './keepoutVisualizer.js';
 
 export class LiveSection2D {
@@ -11,6 +11,7 @@ export class LiveSection2D {
     this.axis = 'y';
     this.cutPos = 61.0; // 默认切过异形主板+压片+SIM座或电池仓，直观展示多阶层叠
     this.phoneSpec = { length: 151, width: 75.6, thickness: 8.3, wallThickness: 1.8, backCoverThickness: 0.7 };
+    this.idConstraint = null;
     this.components = [];
     this.keepouts = [];
     this.selectedId = null;
@@ -34,10 +35,11 @@ export class LiveSection2D {
     });
   }
 
-  updateState({ axis, cutPos, phoneSpec, components, keepouts, selectedId, statusMap }) {
+  updateState({ axis, cutPos, phoneSpec, idConstraint, components, keepouts, selectedId, statusMap }) {
     if (axis !== undefined) this.axis = axis;
     if (cutPos !== undefined) this.cutPos = cutPos;
     if (phoneSpec) this.phoneSpec = phoneSpec;
+    if (idConstraint !== undefined) this.idConstraint = idConstraint;
     if (components) this.components = components;
     if (keepouts) this.keepouts = keepouts;
     if (selectedId !== undefined) this.selectedId = selectedId;
@@ -110,8 +112,10 @@ export class LiveSection2D {
 
     const spanMm = this.axis === 'y' ? this.phoneSpec.length : this.phoneSpec.width;
     const thickMm = this.phoneSpec.thickness;
-    const wallMm = this.phoneSpec.wallThickness;
+    const wallMm = this.idConstraint?.zoneWalls?.sideFrame ?? this.phoneSpec.wallThickness;
     const backMm = this.phoneSpec.backCoverThickness || 0.70;
+    const domeExtra = this.idConstraint?.decoSpec?.domeExtraHeight ? Number(this.idConstraint.decoSpec.domeExtraHeight) : 0;
+    const maxZMm = Math.max(thickMm + domeExtra + 0.35, 8.8);
 
     const padX = 36;
     const padTop = 16;
@@ -120,23 +124,23 @@ export class LiveSection2D {
     const drawW = w - padX * 2;
     const drawH = h - padTop - padBtm;
     const scaleX = drawW / spanMm;
-    const scaleZ = drawH / Math.max(thickMm, 8.8);
+    const scaleZ = drawH / maxZMm;
 
     const toPxX = (mm) => padX + mm * scaleX;
     const baseBottomY = padTop + drawH;
     const toPxY = (zMm) => baseBottomY - zMm * scaleZ;
 
-    // 高度网格与标尺
-    ctx.strokeStyle = '#1e293b';
+    // 高度网格与标尺 (Creo 工程图浅底深线风格)
+    ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 1;
-    for (let z = 0; z <= Math.ceil(thickMm); z += 2) {
+    for (let z = 0; z <= Math.ceil(maxZMm); z += 2) {
       const py = toPxY(z);
       ctx.beginPath();
       ctx.moveTo(padX - 6, py);
       ctx.lineTo(padX + drawW + 6, py);
       ctx.stroke();
 
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#475569';
       ctx.font = '10px monospace';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -147,25 +151,103 @@ export class LiveSection2D {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let x = 0; x <= spanMm; x += stepMm) {
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#475569';
       ctx.fillText(`${x}mm`, toPxX(x), baseBottomY + 5);
     }
 
-    // 1. 拉丝银 CNC 内支撑底板 (0 ~ backMm) + 阳极黑左右中框壁 + 顶部 OLED 全面屏总成
-    ctx.fillStyle = 'rgba(184, 194, 204, 0.55)';
-    ctx.fillRect(toPxX(wallMm), toPxY(backMm), (spanMm - wallMm * 2) * scaleX, backMm * scaleZ);
+    // 1. 外壳剖面：若启用 ID 曲面约束，沿剖面采样 120 点绘制真实四曲后盖 + 星环 Deco 凸台 + 安全壁厚虚线
+    if (this.idConstraint) {
+      const N = 120;
+      const samples = [];
+      for (let i = 0; i <= N; i++) {
+        const s = (i / N) * spanMm;
+        const cx = this.axis === 'y' ? s : this.cutPos;
+        const cy = this.axis === 'y' ? this.cutPos : s;
+        const surf = evaluateIdSurfaceAt(cx, cy, this.phoneSpec, this.idConstraint);
+        samples.push({ s, ...surf });
+      }
 
-    // 黑色中框侧壁
-    ctx.fillStyle = 'rgba(51, 65, 85, 0.85)';
-    ctx.fillRect(toPxX(0), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
-    ctx.fillRect(toPxX(spanMm - wallMm), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
+      // 四曲后盖 + Deco 凸台壁厚带填充
+      ctx.save();
+      ctx.beginPath();
+      samples.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(toPxX(p.s), toPxY(p.backSurfaceZ));
+        else ctx.lineTo(toPxX(p.s), toPxY(p.backSurfaceZ));
+      });
+      for (let i = samples.length - 1; i >= 0; i--) {
+        ctx.lineTo(toPxX(samples[i].s), toPxY(samples[i].backSafeMaxZ));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.fill();
 
-    // 顶部全面屏盖板玻璃与OLED层
-    const glassT = 0.72;
-    ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
-    ctx.fillRect(toPxX(0.6), toPxY(thickMm), (spanMm - 1.2) * scaleX, glassT * scaleZ);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
-    ctx.strokeRect(toPxX(0.6), toPxY(thickMm), (spanMm - 1.2) * scaleX, glassT * scaleZ);
+      // 后盖外轮廓实线
+      ctx.beginPath();
+      samples.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(toPxX(p.s), toPxY(p.backSurfaceZ));
+        else ctx.lineTo(toPxX(p.s), toPxY(p.backSurfaceZ));
+      });
+      ctx.strokeStyle = '#1b6ca8';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // 后盖内安全壁厚虚线
+      ctx.beginPath();
+      samples.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(toPxX(p.s), toPxY(p.backSafeMaxZ));
+        else ctx.lineTo(toPxX(p.s), toPxY(p.backSafeMaxZ));
+      });
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#007a3d';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // 四曲前屏盖板带与安全壁厚虚线
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      samples.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(toPxX(p.s), toPxY(p.frontScreenZ));
+        else ctx.lineTo(toPxX(p.s), toPxY(p.frontScreenZ));
+      });
+      for (let i = samples.length - 1; i >= 0; i--) {
+        ctx.lineTo(toPxX(samples[i].s), toPxY(samples[i].frontSafeMinZ));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      samples.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(toPxX(p.s), toPxY(p.frontSafeMinZ));
+        else ctx.lineTo(toPxX(p.s), toPxY(p.frontSafeMinZ));
+      });
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 黑色中框侧壁
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.82)';
+      ctx.fillRect(toPxX(0), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
+      ctx.fillRect(toPxX(spanMm - wallMm), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
+    } else {
+      // 拉丝银 CNC 内支撑底板 (0 ~ backMm) + 阳极黑左右中框壁 + 顶部 OLED 全面屏总成
+      ctx.fillStyle = 'rgba(184, 194, 204, 0.55)';
+      ctx.fillRect(toPxX(wallMm), toPxY(backMm), (spanMm - wallMm * 2) * scaleX, backMm * scaleZ);
+
+      // 黑色中框侧壁
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.85)';
+      ctx.fillRect(toPxX(0), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
+      ctx.fillRect(toPxX(spanMm - wallMm), toPxY(thickMm), wallMm * scaleX, thickMm * scaleZ);
+
+      // 顶部全面屏盖板玻璃与OLED层
+      const glassT = 0.72;
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
+      ctx.fillRect(toPxX(0.6), toPxY(thickMm), (spanMm - 1.2) * scaleX, glassT * scaleZ);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+      ctx.strokeRect(toPxX(0.6), toPxY(thickMm), (spanMm - 1.2) * scaleX, glassT * scaleZ);
+    }
 
     // 1.5 绘制中框减胶避让槽底层口袋 (先绘制减胶槽以真实体现中框局部下沉挖空)
     const renderKeepoutSlice = (ko) => {
@@ -262,12 +344,12 @@ export class LiveSection2D {
 
         const strokeColor =
           status === 'error'
-            ? '#ef4444'
+            ? '#dc2626'
             : status === 'warn'
-            ? '#f59e0b'
+            ? '#d97706'
             : isSel
-            ? '#38bdf8'
-            : '#94a3b8';
+            ? '#1b6ca8'
+            : '#475569';
 
         ctx.save();
         ctx.fillStyle = status === 'error' ? 'rgba(239, 68, 68, 0.42)' : (sv.color || comp.color || '#334155');

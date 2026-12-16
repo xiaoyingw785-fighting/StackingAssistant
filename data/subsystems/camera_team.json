@@ -2,22 +2,15 @@
   "subsystem": "camera_team",
   "subsystemLabel": "影像子系统团队",
   "owner": "Camera-MD组",
-  "updatedAt": "2026-12-14T14:48:00+08:00",
+  "updatedAt": "2026-12-15T14:27:41.447Z",
   "note": "可直接编辑此文件中的 l/w/h 尺寸并保存，前端 3D 双摄总成将实时热更新并重算净空",
   "deliverables": [
     {
       "code": "CAM_DUAL_ASSY",
-      "version": "2.0",
-      "l": 27.5,
-      "w": 15.6,
-      "h": 6.45
-    },
-    {
-      "code": "TRUEDEPTH_ASSY",
-      "version": "2.0",
-      "l": 12.5,
-      "w": 31.0,
-      "h": 4.35
+      "version": "2.1-OIS防抖加高",
+      "l": 28.2,
+      "w": 16.2,
+      "h": 7.15
     }
   ]
 }

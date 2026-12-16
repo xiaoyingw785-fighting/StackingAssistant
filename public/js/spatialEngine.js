@@ -1,5 +1,72 @@
-// spatialEngine.js - 支持非凸异形复合体积、双级测距候选对剪枝 (Tier-1 <2ms -> Tier-2 OCCT B-Rep 0.001mm)、空间预留/避让槽审计与磁吸核算引擎
-import { getComponentSubSolids } from './partSpecs.js';
+// spatialEngine.js - 支持非凸异形复合体积、双级测距候选对剪枝 (Tier-1 <2ms -> Tier-2 OCCT B-Rep 0.001mm)、ID曲面分区域壁厚评估与光轴磁吸核算引擎
+import { getComponentSubSolids, getWorldOpticalCenter, setPoseFromOpticalCenter } from './partSpecs.js';
+
+export { getWorldOpticalCenter, setPoseFromOpticalCenter };
+
+/**
+ * 解析计算 Mate 60 四曲后盖 + 星环 Deco 凸台 + 四曲前屏在任意 (x, y) 处的空间 Z 高度与分区域壁厚约束
+ */
+export function evaluateIdSurfaceAt(x, y, phoneSpec, idConstraint = null) {
+  const L = Number(phoneSpec?.length) || 163.6;
+  const W = Number(phoneSpec?.width) || 79.0;
+  const T = Number(phoneSpec?.thickness) || 8.1;
+  const zoneWalls = idConstraint?.zoneWalls || {};
+  const backCoverWall = Number(zoneWalls.backCover ?? phoneSpec?.backCoverThickness ?? 0.7);
+  const decoDomeWall = Number(zoneWalls.decoDome ?? 0.45);
+  const sideFrameWall = Number(zoneWalls.sideFrame ?? phoneSpec?.wallThickness ?? 1.6);
+  const frontScreenWall = Number(zoneWalls.frontScreen ?? phoneSpec?.screenStackThickness ?? 1.1);
+
+  const curveSpec = idConstraint?.backCurveSpec || {};
+  const edgeSpan = Math.max(1.0, Number(curveSpec.edgeSpan ?? 13.5));
+  const edgeDropZ = Number(curveSpec.edgeDropZ ?? 1.85);
+  const frontEdgeDropZ = Number(curveSpec.frontEdgeDropZ ?? 0.85);
+
+  const distX = Math.max(0, Math.min(x, L - x));
+  const distY = Math.max(0, Math.min(y, W - y));
+  const tx = distX < edgeSpan ? Math.pow(1 - distX / edgeSpan, 2) : 0;
+  const ty = distY < edgeSpan ? Math.pow(1 - distY / edgeSpan, 2) : 0;
+  const edgeT = 1 - (1 - tx) * (1 - ty);
+
+  let backSurfaceZ = T - edgeDropZ * edgeT;
+  const frontScreenZ = frontEdgeDropZ * edgeT;
+
+  let zone = 'backCover';
+  let wallThickness = backCoverWall;
+
+  const deco = idConstraint?.decoSpec;
+  if (deco) {
+    const d = Math.hypot(x - Number(deco.cx ?? L * 0.25), y - Number(deco.cy ?? W * 0.5));
+    const outerR = Number(deco.outerRadius ?? 25.0);
+    const transW = Math.max(0.5, Number(deco.stepTransitionWidth ?? 3.0));
+    const domeH = Number(deco.domeExtraHeight ?? 2.45);
+
+    let domeFactor = 0;
+    if (d <= outerR) {
+      domeFactor = 1;
+    } else if (d < outerR + transW) {
+      const u = (d - outerR) / transW;
+      domeFactor = 1 - u * u * (3 - 2 * u);
+    }
+    backSurfaceZ += domeH * domeFactor;
+
+    if (d <= outerR + transW * 0.5) {
+      zone = 'decoDome';
+      wallThickness = decoDomeWall;
+    }
+  }
+
+  return {
+    backSurfaceZ,
+    frontScreenZ,
+    zone,
+    wallThickness,
+    frontWall: frontScreenWall,
+    sideFrame: sideFrameWall,
+    nearQuadEdge: edgeT > 0.08,
+    backSafeMaxZ: backSurfaceZ - wallThickness,
+    frontSafeMinZ: frontScreenZ + frontScreenWall
+  };
+}
 
 function degToRad(deg) {
   return ((Number(deg) || 0) * Math.PI) / 180;
@@ -179,10 +246,11 @@ export function computeOBB2DDistance(obbA, obbB) {
   return { distance: bestDist, pA: bestPA, pB: bestPB };
 }
 
-function signedClearanceInsideRoundedCavity(pt, phoneSpec) {
-  const halfL = phoneSpec.length / 2 - phoneSpec.wallThickness;
-  const halfW = phoneSpec.width / 2 - phoneSpec.wallThickness;
-  const r = Math.max(1.2, (phoneSpec.cornerRadius || 11.0) - phoneSpec.wallThickness);
+function signedClearanceInsideRoundedCavity(pt, phoneSpec, sideWall = null) {
+  const wallT = sideWall ?? phoneSpec.wallThickness;
+  const halfL = phoneSpec.length / 2 - wallT;
+  const halfW = phoneSpec.width / 2 - wallT;
+  const r = Math.max(1.2, (phoneSpec.cornerRadius || 11.0) - wallT);
 
   const dx = Math.abs(pt.x - phoneSpec.length / 2) - (halfL - r);
   const dy = Math.abs(pt.y - phoneSpec.width / 2) - (halfW - r);
@@ -207,8 +275,15 @@ function serializeCompForTier2(comp) {
   };
 }
 
-// 全局空间评估 (Tier-1 <2ms 复合异形子体积 + MeshBVH + Keep-Out/避让槽预留审计 + Tier-2 高风险候选对剪枝)
-export function evaluateAssembly(components, phoneSpec, meshBvhEvaluator = null, keepouts = []) {
+// 全局空间评估 (Tier-1 <2ms 复合异形子体积 + ID曲面分区域壁厚检查 + MeshBVH + Keep-Out 审计 + Tier-2 候选对剪枝)
+export function evaluateAssembly(
+  components,
+  phoneSpec,
+  meshBvhEvaluator = null,
+  keepouts = [],
+  idConstraint = null,
+  idSurfaceBvhEvaluator = null
+) {
   const tStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   const activeComps = (components || []).filter((c) => c && c.visible !== false);
@@ -236,18 +311,42 @@ export function evaluateAssembly(components, phoneSpec, meshBvhEvaluator = null,
   let interferenceCount = 0;
   let warningCount = 0;
 
-  // 1. 中框圆角内腔壁越界与 Z 向限高检查 + 收集中框内腔 Tier-2 候选对
+  // 1. 中框圆角内腔壁越界与 Z 向限高 / ID曲面分区域壁厚检查 + 收集中框内腔 Tier-2 候选对
   const maxInnerZ = phoneSpec.thickness - (phoneSpec.backCoverThickness || 0.7);
+  const sideWallOverride = idConstraint?.zoneWalls?.sideFrame ?? null;
+
   for (const c of activeComps) {
     const subs = subVolMap.get(c.id);
     let minWallClearance = Infinity;
+    let minBackWallMargin = Infinity;
+    let minFrontWallMargin = Infinity;
+    let worstBackZone = 'backCover';
+    let worstBackNearEdge = false;
+    let worstBackPt = null;
 
     for (const sv of subs) {
       // SIM卡托本身需嵌入侧中框卡槽孔，跳过其外侧壁报警
       if (String(sv.tag).includes('卡托')) continue;
+      const samplePts = [...sv.obb.corners, { x: sv.obb.cx, y: sv.obb.cy }];
       for (const corner of sv.obb.corners) {
-        const clr = signedClearanceInsideRoundedCavity(corner, phoneSpec);
+        const clr = signedClearanceInsideRoundedCavity(corner, phoneSpec, sideWallOverride);
         if (clr < minWallClearance) minWallClearance = clr;
+      }
+      if (idConstraint) {
+        for (const pt of samplePts) {
+          const surf = evaluateIdSurfaceAt(pt.x, pt.y, phoneSpec, idConstraint);
+          const backMargin = surf.backSafeMaxZ - sv.zMax;
+          if (backMargin < minBackWallMargin) {
+            minBackWallMargin = backMargin;
+            worstBackZone = surf.zone;
+            worstBackNearEdge = surf.nearQuadEdge;
+            worstBackPt = { x: pt.x, y: pt.y, z: sv.zMax, surfZ: surf.backSurfaceZ, safeZ: surf.backSafeMaxZ };
+          }
+          const frontMargin = sv.zMin - surf.frontSafeMinZ;
+          if (frontMargin < minFrontWallMargin) {
+            minFrontWallMargin = frontMargin;
+          }
+        }
       }
     }
 
@@ -287,26 +386,84 @@ export function evaluateAssembly(components, phoneSpec, meshBvhEvaluator = null,
       }
     }
 
-    const topZ = c.z0 + c.h;
-    if (topZ > maxInnerZ) {
-      const over = topZ - maxInnerZ;
-      const isCam = String(c.type || '').startsWith('cam_');
-      if (isCam) {
-        markStatus(c.id, 'warn');
-        warningCount++;
+    if (idConstraint) {
+      if (minBackWallMargin < minGlobalClearance) {
+        minGlobalClearance = minBackWallMargin;
+      }
+      if (minFrontWallMargin < minGlobalClearance) {
+        minGlobalClearance = minFrontWallMargin;
+      }
+
+      if (minBackWallMargin < 0) {
+        const over = Math.abs(minBackWallMargin);
+        const isHard = over > 0.12 || (worstBackPt && worstBackPt.z > worstBackPt.surfZ);
+        if (isHard) {
+          markStatus(c.id, 'error');
+          interferenceCount++;
+        } else {
+          markStatus(c.id, 'warn');
+          warningCount++;
+        }
+        const title = worstBackNearEdge
+          ? `${c.code} 靠近四曲边缘壁厚不足`
+          : worstBackZone === 'decoDome'
+          ? `${c.code} 顶入Deco弧面壁厚区`
+          : `${c.code} 顶入后盖弧面壁厚区`;
         issues.push({
-          level: 'warn',
-          title: `${c.code} 镜头圈凸出后盖基准`,
-          detail: `顶面 Z=${topZ.toFixed(2)} mm (Deco凸出 ${over.toFixed(2)} mm)`
+          level: isHard ? 'error' : 'warn',
+          title,
+          detail: `侵入安全壁厚界限 ${over.toFixed(3)} mm (顶Z=${worstBackPt.z.toFixed(3)}, 安全上限=${worstBackPt.safeZ.toFixed(3)} mm)`
         });
-      } else {
+      }
+
+      if (minFrontWallMargin < 0) {
         markStatus(c.id, 'error');
         interferenceCount++;
         issues.push({
           level: 'error',
-          title: `${c.code} Z向层叠顶破屏幕背板`,
-          detail: `顶面 ${topZ.toFixed(2)} mm > 内腔上限 ${maxInnerZ.toFixed(2)} mm`
+          title: `${c.code} 侵入前屏四曲安全壁厚区`,
+          detail: `底面低于前屏内壁安全线 ${Math.abs(minFrontWallMargin).toFixed(3)} mm`
         });
+      }
+
+      if (idSurfaceBvhEvaluator) {
+        const bvhRes = idSurfaceBvhEvaluator(c.id);
+        if (bvhRes && Number.isFinite(bvhRes.distance)) {
+          const reqWall = idConstraint?.zoneWalls?.backCover ?? 0.7;
+          if (bvhRes.distance < reqWall) {
+            markStatus(c.id, bvhRes.distance <= 0.05 ? 'error' : 'warn');
+            if (bvhRes.distance <= 0.05) interferenceCount++;
+            else warningCount++;
+            issues.push({
+              level: bvhRes.distance <= 0.05 ? 'error' : 'warn',
+              title: `${c.code} 与导入ID曲面壁厚不足 (MeshBVH)`,
+              detail: `曲面实测距 ${bvhRes.distance.toFixed(3)} mm < 要求 ${reqWall.toFixed(3)} mm`
+            });
+          }
+        }
+      }
+    } else {
+      const topZ = c.z0 + c.h;
+      if (topZ > maxInnerZ) {
+        const over = topZ - maxInnerZ;
+        const isCam = String(c.type || '').startsWith('cam_');
+        if (isCam) {
+          markStatus(c.id, 'warn');
+          warningCount++;
+          issues.push({
+            level: 'warn',
+            title: `${c.code} 镜头圈凸出后盖基准`,
+            detail: `顶面 Z=${topZ.toFixed(2)} mm (Deco凸出 ${over.toFixed(2)} mm)`
+          });
+        } else {
+          markStatus(c.id, 'error');
+          interferenceCount++;
+          issues.push({
+            level: 'error',
+            title: `${c.code} Z向层叠顶破屏幕背板`,
+            detail: `顶面 ${topZ.toFixed(2)} mm > 内腔上限 ${maxInnerZ.toFixed(2)} mm`
+          });
+        }
       }
     }
   }
@@ -569,8 +726,16 @@ export function evaluateAssembly(components, phoneSpec, meshBvhEvaluator = null,
   };
 }
 
-// 家装式磁吸对齐 (同时兼容异形总成与 Keep-Out 预留区)
-export function computeMagneticSnap(movingComp, targetCx, targetCy, allComponents, phoneSpec, enabled = true) {
+// 家装式磁吸对齐 + Deco 光学孔位光轴锁定磁吸 (同时兼容异形总成与 Keep-Out 预留区)
+export function computeMagneticSnap(
+  movingComp,
+  targetCx,
+  targetCy,
+  allComponents,
+  phoneSpec,
+  enabled = true,
+  idConstraint = null
+) {
   const obbTemp = getFootprintOBB({ ...movingComp, cx: targetCx, cy: targetCy });
   const halfSpanX = obbTemp.effSpanX / 2;
   const halfSpanY = obbTemp.effSpanY / 2;
@@ -586,6 +751,41 @@ export function computeMagneticSnap(movingComp, targetCx, targetCy, allComponent
       cy: Number((Math.round(cy * 200) / 200).toFixed(3)),
       guides
     };
+  }
+
+  // 优先执行 Deco 光学孔位光轴磁吸 (SNAP_TOL = 3.4 mm)
+  if (movingComp.opticalOffset && idConstraint?.opticalAnchors?.length > 0) {
+    const OPT_SNAP_TOL = 3.4;
+    const { optX, optY } = getWorldOpticalCenter({ ...movingComp, cx, cy });
+    let bestAnc = null;
+    let bestDist = OPT_SNAP_TOL;
+    for (const anc of idConstraint.opticalAnchors) {
+      const d = Math.hypot(optX - anc.x, optY - anc.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestAnc = anc;
+      }
+    }
+    if (bestAnc) {
+      const snappedPose = setPoseFromOpticalCenter({ ...movingComp }, bestAnc.x, bestAnc.y, movingComp.rotZ || 0);
+      guides.push(
+        {
+          kind: 'optical_snap',
+          x: bestAnc.x,
+          y: bestAnc.y,
+          radius: bestAnc.radius || 5.0,
+          label: bestAnc.label || bestAnc.id
+        },
+        { axis: 'x', pos: bestAnc.x },
+        { axis: 'y', pos: bestAnc.y }
+      );
+      return {
+        cx: snappedPose.cx,
+        cy: snappedPose.cy,
+        guides,
+        snappedAnchorId: bestAnc.id
+      };
+    }
   }
 
   const SNAP_TOL = 1.25;

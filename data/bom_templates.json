@@ -1,0 +1,60 @@
+{
+  "defaultTemplateId": "flagship-bar-10",
+  "templates": [
+    {
+      "id": "flagship-bar-10",
+      "name": "直板全功能旗舰标准清单 (10必选 + 2预留)",
+      "description": "适用于常规双卡/实体SIM直板主力机型，覆盖影像、板卡、电源、声学、触感、接口与B2B屏蔽压片全套必选模组。",
+      "items": [
+        { "roleKey": "rear_camera", "label": "后置主摄/多摄光学总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["cam_dual", "cam_main", "cam_tele", "cam_ultra"], "matchCodePrefix": ["CAM_"], "defaultTemplateType": "cam_dual" },
+        { "roleKey": "front_sensor", "label": "前置摄像/原深感传感器总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["truedepth"], "matchCodePrefix": ["TRUEDEPTH", "FRONT_CAM"], "defaultTemplateType": "truedepth" },
+        { "roleKey": "main_pcb", "label": "核心射频与处理器主板 (MLB)", "domainCategory": "core_board", "required": true, "matchTypes": ["mlb_pcb", "pcb_main"], "matchCodePrefix": ["MLB_", "MAIN_PCB"], "defaultTemplateType": "mlb_pcb" },
+        { "roleKey": "main_battery", "label": "主高密锂离子电池总成", "domainCategory": "power_battery", "required": true, "matchTypes": ["battery"], "matchCodePrefix": ["LI_ION_BAT", "BAT_"], "defaultTemplateType": "battery" },
+        { "roleKey": "top_earpiece", "label": "顶部受话器/听筒音腔模组", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["earpiece_box", "receiver"], "matchCodePrefix": ["EARPIECE", "AAC_RCV"], "defaultTemplateType": "earpiece_box" },
+        { "roleKey": "bottom_speaker", "label": "底部外放扬声器音腔 Box", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["btm_speaker", "speaker"], "matchCodePrefix": ["SPK_"], "defaultTemplateType": "btm_speaker" },
+        { "roleKey": "haptic_motor", "label": "线性振动马达 (Taptic/X轴)", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["taptic_engine", "motor"], "matchCodePrefix": ["TAPTIC", "X_MOTOR"], "defaultTemplateType": "taptic_engine" },
+        { "roleKey": "charging_port", "label": "尾插充电接口与底部主排线", "domainCategory": "io_connectivity", "required": true, "matchTypes": ["charging_flex", "usb_c"], "matchCodePrefix": ["TAIL_PLUG", "USB_"], "defaultTemplateType": "charging_flex" },
+        { "roleKey": "sim_slot", "label": "实体 SIM 读卡座与卡托总成", "domainCategory": "io_connectivity", "required": true, "matchTypes": ["sim_reader", "sim_tray"], "matchCodePrefix": ["SIM_"], "defaultTemplateType": "sim_reader" },
+        { "roleKey": "b2b_cowling", "label": "B2B 防松脱不锈钢屏蔽压片", "domainCategory": "struct_emi", "required": true, "matchTypes": ["emi_cowling"], "matchCodePrefix": ["EMI_COWLING", "COWLING"], "defaultTemplateType": "emi_cowling" },
+        { "roleKey": "ko_cam_cutout", "label": "中框减胶避让槽空间预留", "domainCategory": "struct_emi", "required": false, "isKeepout": true, "keepoutKind": "midframe_cutout" },
+        { "roleKey": "ko_rf_zone", "label": "RF 天线净空禁布区预留", "domainCategory": "struct_emi", "required": false, "isKeepout": true, "keepoutKind": "antenna_keepout" }
+      ]
+    },
+    {
+      "id": "esim-ultraslim-9",
+      "name": "无卡槽 eSIM 超薄轻旗舰清单 (9必选)",
+      "description": "取消实体 SIM 卡座与卡托结构，释放侧边板卡与电池空间，核查其余 9 大核心必选功能模组。",
+      "items": [
+        { "roleKey": "rear_camera", "label": "后置主摄/多摄光学总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["cam_dual", "cam_main"], "matchCodePrefix": ["CAM_"], "defaultTemplateType": "cam_dual" },
+        { "roleKey": "front_sensor", "label": "前置摄像/原深感传感器总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["truedepth"], "matchCodePrefix": ["TRUEDEPTH"], "defaultTemplateType": "truedepth" },
+        { "roleKey": "main_pcb", "label": "核心射频主板 (集成eSIM)", "domainCategory": "core_board", "required": true, "matchTypes": ["mlb_pcb", "pcb_main"], "matchCodePrefix": ["MLB_", "MAIN_PCB"], "defaultTemplateType": "mlb_pcb" },
+        { "roleKey": "main_battery", "label": "主高密锂离子电池总成", "domainCategory": "power_battery", "required": true, "matchTypes": ["battery"], "matchCodePrefix": ["LI_ION_BAT", "BAT_"], "defaultTemplateType": "battery" },
+        { "roleKey": "top_earpiece", "label": "顶部受话器/听筒音腔模组", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["earpiece_box", "receiver"], "matchCodePrefix": ["EARPIECE", "AAC_RCV"], "defaultTemplateType": "earpiece_box" },
+        { "roleKey": "bottom_speaker", "label": "底部外放扬声器音腔 Box", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["btm_speaker", "speaker"], "matchCodePrefix": ["SPK_"], "defaultTemplateType": "btm_speaker" },
+        { "roleKey": "haptic_motor", "label": "线性振动马达", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["taptic_engine", "motor"], "matchCodePrefix": ["TAPTIC", "X_MOTOR"], "defaultTemplateType": "taptic_engine" },
+        { "roleKey": "charging_port", "label": "尾插充电接口与底部主排线", "domainCategory": "io_connectivity", "required": true, "matchTypes": ["charging_flex", "usb_c"], "matchCodePrefix": ["TAIL_PLUG", "USB_"], "defaultTemplateType": "charging_flex" },
+        { "roleKey": "b2b_cowling", "label": "B2B 防松脱不锈钢屏蔽压片", "domainCategory": "struct_emi", "required": true, "matchTypes": ["emi_cowling"], "matchCodePrefix": ["EMI_COWLING"], "defaultTemplateType": "emi_cowling" },
+        { "roleKey": "ko_cam_cutout", "label": "中框减胶避让槽空间预留", "domainCategory": "struct_emi", "required": false, "isKeepout": true, "keepoutKind": "midframe_cutout" }
+      ]
+    },
+    {
+      "id": "gaming-thermal-11",
+      "name": "电竞/影像散热增强旗舰清单 (11必选·含散热/结构支架)",
+      "description": "在 10 大标准旗舰模组基础上，强制要求配置 VC 均热板或中框 CNC 加强支架 (如 MIDFRAME_BOSS_BRACKET / VC_SHIELD)。",
+      "items": [
+        { "roleKey": "rear_camera", "label": "后置主摄/多摄光学总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["cam_dual", "cam_main"], "matchCodePrefix": ["CAM_"], "defaultTemplateType": "cam_dual" },
+        { "roleKey": "front_sensor", "label": "前置摄像/原深感传感器总成", "domainCategory": "camera_optical", "required": true, "matchTypes": ["truedepth"], "matchCodePrefix": ["TRUEDEPTH"], "defaultTemplateType": "truedepth" },
+        { "roleKey": "main_pcb", "label": "核心射频与处理器主板 (MLB)", "domainCategory": "core_board", "required": true, "matchTypes": ["mlb_pcb", "pcb_main"], "matchCodePrefix": ["MLB_", "MAIN_PCB"], "defaultTemplateType": "mlb_pcb" },
+        { "roleKey": "main_battery", "label": "主高密锂离子电池总成", "domainCategory": "power_battery", "required": true, "matchTypes": ["battery"], "matchCodePrefix": ["LI_ION_BAT", "BAT_"], "defaultTemplateType": "battery" },
+        { "roleKey": "top_earpiece", "label": "顶部受话器/听筒音腔模组", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["earpiece_box", "receiver"], "matchCodePrefix": ["EARPIECE", "AAC_RCV"], "defaultTemplateType": "earpiece_box" },
+        { "roleKey": "bottom_speaker", "label": "底部外放扬声器音腔 Box", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["btm_speaker", "speaker"], "matchCodePrefix": ["SPK_"], "defaultTemplateType": "btm_speaker" },
+        { "roleKey": "haptic_motor", "label": "线性振动马达", "domainCategory": "acoustic_haptic", "required": true, "matchTypes": ["taptic_engine", "motor"], "matchCodePrefix": ["TAPTIC", "X_MOTOR"], "defaultTemplateType": "taptic_engine" },
+        { "roleKey": "charging_port", "label": "尾插充电接口与底部主排线", "domainCategory": "io_connectivity", "required": true, "matchTypes": ["charging_flex", "usb_c"], "matchCodePrefix": ["TAIL_PLUG", "USB_"], "defaultTemplateType": "charging_flex" },
+        { "roleKey": "sim_slot", "label": "实体 SIM 读卡座与卡托总成", "domainCategory": "io_connectivity", "required": true, "matchTypes": ["sim_reader", "sim_tray"], "matchCodePrefix": ["SIM_"], "defaultTemplateType": "sim_reader" },
+        { "roleKey": "b2b_cowling", "label": "B2B 防松脱不锈钢屏蔽压片", "domainCategory": "struct_emi", "required": true, "matchTypes": ["emi_cowling"], "matchCodePrefix": ["EMI_COWLING"], "defaultTemplateType": "emi_cowling" },
+        { "roleKey": "thermal_struct", "label": "VC 均热散热片 / 中框加强支架", "domainCategory": "struct_emi", "required": true, "matchTypes": ["custom_brep", "custom_mesh"], "matchCodePrefix": ["MIDFRAME_BOSS", "VC_SHIELD", "VC_", "BRACKET"], "defaultBrepFile": "MIDFRAME_BOSS_BRACKET.step" },
+        { "roleKey": "ko_cam_cutout", "label": "中框减胶避让槽空间预留", "domainCategory": "struct_emi", "required": true, "isKeepout": true, "keepoutKind": "midframe_cutout" }
+      ]
+    }
+  ]
+}

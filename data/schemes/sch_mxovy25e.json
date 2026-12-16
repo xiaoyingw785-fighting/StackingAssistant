@@ -1,0 +1,18 @@
+{
+  "id": "sch_mxovy25e",
+  "projectId": "proj_mxovxooo",
+  "name": "方案2：空白自定义布局",
+  "baselineVersion": "v1.0",
+  "phoneSpec": {
+    "length": 156,
+    "width": 74,
+    "thickness": 7.6,
+    "wallThickness": 1.6,
+    "cornerRadius": 10.5,
+    "backCoverThickness": 0.7,
+    "screenStackThickness": 1.1
+  },
+  "keepouts": [],
+  "components": [],
+  "updatedAt": "2026-12-15T15:57:52.606Z"
+}

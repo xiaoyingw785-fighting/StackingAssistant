@@ -247,146 +247,122 @@ export function createPhoneShellGroup(phoneSpec, clippingPlanes = []) {
   const L = phoneSpec.length;
   const W = phoneSpec.width;
   const T = phoneSpec.thickness;
-  const wall = phoneSpec.wallThickness;
   const R = phoneSpec.cornerRadius || 11.5;
-  const backT = phoneSpec.backCoverThickness || 0.70;
+  const screenT = phoneSpec.screenStackThickness || 1.1;
 
-  // 1. 哑光深空黑阳极氧化铝合金圆角外中框
+  // 1. 纯外观 ID 外壳包络 (ID_EXTERIOR_SHELL.surf —— 仅定义外观边界与天线断点基准，不含内部中框机械结构)
+  const idEnvGroup = new THREE.Group();
+  idEnvGroup.name = 'ID_EXTERIOR_ENVELOPE';
+
+  // 侧面一圈半透明外观轮廓面 (薄壳，仅作外观边界参考)
   const outerShape = createRoundedRectShape(L, W, R);
-  const innerHole = createRoundedRectShape(L - wall * 2, W - wall * 2, Math.max(2.0, R - wall));
-  outerShape.holes.push(innerHole);
+  const innerSkin = createRoundedRectShape(L - 0.5, W - 0.5, Math.max(2.0, R - 0.25));
+  outerShape.holes.push(innerSkin);
 
-  const frameGeo = extrudeCadShape(outerShape, T - 0.3, 0.15, 0.22, 24);
-  const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x1e242d,
-    metalness: 0.78,
-    roughness: 0.28,
+  const sideSkinGeo = extrudeCadShape(outerShape, T, 0, 0.08, 24);
+  const sideSkinMat = new THREE.MeshPhysicalMaterial({
+    color: 0x38bdf8,
+    metalness: 0.15,
+    roughness: 0.2,
     transparent: true,
-    opacity: 0.86,
-    clippingPlanes,
-    clipShadows: true
-  });
-  group.add(new THREE.Mesh(frameGeo, frameMat));
-
-  // 中框侧边银色天线注塑断点条 & 侧键凸起细节
-  const antMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.3, roughness: 0.6, clippingPlanes });
-  for (const ax of [-L * 0.36, L * 0.36]) {
-    const band = new THREE.BoxGeometry(1.4, T * 0.75, W + 0.25);
-    band.translate(ax, T * 0.5, 0);
-    group.add(new THREE.Mesh(band, antMat));
-  }
-
-  // 2. 拉丝银色不锈钢/铝合金 CNC 内支撑中板 (还原参考图左侧亮银色金属内底板!)
-  const plateShape = createRoundedRectShape(L - wall * 1.6, W - wall * 1.6, Math.max(2.0, R - wall * 0.8));
-  const plateGeo = extrudeCadShape(plateShape, backT, 0, 0, 20);
-  const plateMat = new THREE.MeshStandardMaterial({
-    color: 0xb8c2cc,
-    metalness: 0.82,
-    roughness: 0.26,
-    clippingPlanes
-  });
-  const plateMesh = new THREE.Mesh(plateGeo, plateMat);
-  plateMesh.receiveShadow = true;
-  group.add(plateMesh);
-
-  // 3. 中板中央标志性黑色圆形无线充电接收线圈 + 上下石墨导热耳片 (1:1 还原参考图左侧黑色大圆贴片!)
-  const coilMat = new THREE.MeshStandardMaterial({
-    color: 0x15181c,
-    metalness: 0.18,
-    roughness: 0.75,
-    clippingPlanes
-  });
-  const coilRadius = Math.min(L, W) * 0.295; // ~22.2mm 半径 (直径 44.5mm)
-  const coilCenterZ = -3.5; // 偏向电池仓一侧
-  const coilDiscGeo = new THREE.CylinderGeometry(coilRadius, coilRadius, 0.14, 40);
-  coilDiscGeo.translate(4, backT + 0.07, coilCenterZ);
-  group.add(new THREE.Mesh(coilDiscGeo, coilMat));
-
-  // 无线充上下异形石墨舌片 + 引出排线
-  const tabGeo = new THREE.BoxGeometry(coilRadius * 2.35, 0.13, coilRadius * 1.18);
-  tabGeo.translate(4, backT + 0.065, coilCenterZ);
-  group.add(new THREE.Mesh(tabGeo, coilMat));
-
-  // 无线充中央灰色定位方块标记 (还原参考图线圈上的小灰块!)
-  const fidGeo = new THREE.BoxGeometry(3.8, 0.16, 3.8);
-  fidGeo.translate(8, backT + 0.08, coilCenterZ + 5.5);
-  group.add(new THREE.Mesh(fidGeo, antMat));
-
-  // 4. 左上角 CNC 双摄跑道形金属限位框 (还原参考图中框左上角的双圆镜头保护圈!)
-  const camBayX = 20.2 - L / 2;
-  const camBayZ = 14.5 - W / 2;
-  const bezelShape = createRoundedRectShape(26.5, 13.8, 6.2, camBayX, -camBayZ);
-  addCircularHole(bezelShape, camBayX - 6.0, -camBayZ, 4.9);
-  addCircularHole(bezelShape, camBayX + 6.3, -camBayZ, 4.6);
-  const bezelGeo = extrudeCadShape(bezelShape, 1.35, backT, 0.08, 22);
-  const bezelMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.88, roughness: 0.20, clippingPlanes });
-  group.add(new THREE.Mesh(bezelGeo, bezelMat));
-
-  // 5. 内腔四周 CNC 精密螺纹柱 (Standoff Bosses，增强机械装配真实感)
-  const bossPositions = [
-    [-L * 0.44, -W * 0.40], [-L * 0.18, -W * 0.43], [L * 0.12, -W * 0.43], [L * 0.42, -W * 0.40],
-    [-L * 0.44,  W * 0.40], [-L * 0.12,  W * 0.12], [L * 0.16,  W * 0.12], [L * 0.42,  W * 0.40],
-    [-L * 0.24,  W * 0.43], [0,          W * 0.43], [L * 0.25,  W * 0.43]
-  ];
-  const bossOuterGeo = new THREE.CylinderGeometry(1.1, 1.25, 1.4, 12);
-  const bossHoleMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, clippingPlanes });
-  const bossTopHoleGeo = new THREE.CylinderGeometry(0.52, 0.52, 1.45, 10);
-  for (const [bx, bz] of bossPositions) {
-    const bm = new THREE.Mesh(bossOuterGeo, bezelMat);
-    bm.position.set(bx, backT + 0.7, bz);
-    const hm = new THREE.Mesh(bossTopHoleGeo, bossHoleMat);
-    hm.position.set(bx, backT + 0.72, bz);
-    group.add(bm, hm);
-  }
-
-  // 6. 全面屏玻璃盖板总成 + 侧出双折弯显示/触控排线 (还原参考图最右侧屏幕总成，支持隐藏/半透/爆炸掀起!)
-  const displayGroup = new THREE.Group();
-  displayGroup.name = 'SCREEN_GLASS_REF';
-
-  const glassOuter = createRoundedRectShape(L - 0.8, W - 0.8, R - 0.4);
-  // 顶部听筒微缝开孔
-  const earSlot = createRoundedRectShape(1.4, 11.5, 0.6, -L / 2 + 8.5, 0);
-  glassOuter.holes.push(earSlot);
-
-  const glassGeo = extrudeCadShape(glassOuter, 0.75, 0, 0.12, 24);
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x1e293b,
-    metalness: 0.1,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.22,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
     depthWrite: false,
     clippingPlanes
   });
+  const sideSkinMesh = new THREE.Mesh(sideSkinGeo, sideSkinMat);
+  sideSkinMesh.renderOrder = 2;
+  idEnvGroup.add(sideSkinMesh);
+
+  // 整机外观边线轮廓 (清晰勾勒正面 Z=0、背面 Z=T 外框边界)
+  const rimEdgeMat = new THREE.LineBasicMaterial({
+    color: 0x0284c7,
+    transparent: true,
+    opacity: 0.52,
+    clippingPlanes
+  });
+  const sideEdges = new THREE.LineSegments(new THREE.EdgesGeometry(sideSkinGeo, 28), rimEdgeMat);
+  sideEdges.renderOrder = 3;
+  idEnvGroup.add(sideEdges);
+
+  // 侧面 ID 天线断点基准线 (标示外圈中框未来分段的基准位置)
+  const antDatumMat = new THREE.MeshBasicMaterial({
+    color: 0xf43f5e,
+    transparent: true,
+    opacity: 0.7,
+    clippingPlanes
+  });
+  for (const ax of [-L * 0.36, L * 0.36]) {
+    for (const sideSign of [-1, 1]) {
+      const band = new THREE.BoxGeometry(1.1, T * 0.88, 0.35);
+      band.translate(ax, T * 0.5, sideSign * (W / 2 + 0.05));
+      idEnvGroup.add(new THREE.Mesh(band, antDatumMat));
+    }
+  }
+  group.add(idEnvGroup);
+
+  // 2. 前屏显示总成 (DISPLAY_PANEL_ASSY.prt —— 位于 Z=0 正面底侧，与背面 +Z 星环 Deco 严格分居两面!)
+  // 参考真机拆机图最右侧：正面盖板玻璃+OLED，背面贴大面积铜箔散热层 + 屏下指纹开窗 + 显示 FPC 排线
+  const displayGroup = new THREE.Group();
+  displayGroup.name = 'SCREEN_GLASS_REF';
+
+  const glassOuter = createRoundedRectShape(L - 0.8, W - 0.8, Math.max(2.0, R - 0.4));
+  const glassGeo = extrudeCadShape(glassOuter, Math.min(0.75, screenT * 0.7), 0, 0.08, 24);
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0f172a,
+    metalness: 0.15,
+    roughness: 0.12,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.78,
+    clippingPlanes
+  });
   const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-  glassMesh.castShadow = false;
-  glassMesh.receiveShadow = false;
   glassMesh.name = 'DISPLAY_GLASS_MESH';
   displayGroup.add(glassMesh);
 
-  // 屏幕细黑边框线
+  // 屏幕内侧（朝向 +Z 中框侧）大面积铜箔/VC 散热贴片 (还原拆机图最右侧整面铜箔!)
+  const copperShape = createRoundedRectShape(L - 5.0, W - 5.0, Math.max(2.0, R - 2.5));
+  const fpHole = createRoundedRectShape(9.5, 9.5, 1.5, L * 0.24, 0);
+  copperShape.holes.push(fpHole);
+  const copperGeo = extrudeCadShape(copperShape, 0.16, Math.min(0.75, screenT * 0.7), 0, 18);
+  const copperMat = new THREE.MeshStandardMaterial({
+    color: 0xd48b63,
+    metalness: 0.72,
+    roughness: 0.34,
+    clippingPlanes
+  });
+  displayGroup.add(new THREE.Mesh(copperGeo, copperMat));
+
+  // 屏下光学指纹开窗标识框
+  const fpFrameGeo = new THREE.BoxGeometry(9.2, 0.12, 9.2);
+  fpFrameGeo.translate(L * 0.24, Math.min(0.75, screenT * 0.7) + 0.06, 0);
+  displayGroup.add(
+    new THREE.Mesh(
+      fpFrameGeo,
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5, clippingPlanes })
+    )
+  );
+
+  // 屏幕内侧弯折 Display FPC 排线 + B2B 连接器
+  const dispFpcMat = new THREE.MeshStandardMaterial({ color: 0x141619, metalness: 0.25, roughness: 0.55, clippingPlanes });
+  const fpcGeo = new THREE.BoxGeometry(22, 0.22, 7.5);
+  fpcGeo.translate(L * 0.14, Math.min(0.75, screenT * 0.7) + 0.18, W * 0.22);
+  displayGroup.add(
+    new THREE.Mesh(fpcGeo, dispFpcMat),
+    createGoldB2BConnector(L * 0.14 + 10, W * 0.22, Math.min(0.75, screenT * 0.7) + 0.3, 4.5, 6.2, 0.4, clippingPlanes)
+  );
+
+  // 屏幕外框轮廓线
   const rimLine = new THREE.LineSegments(
     new THREE.EdgesGeometry(glassGeo, 25),
-    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4, clippingPlanes })
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, clippingPlanes })
   );
   displayGroup.add(rimLine);
 
-  // 屏幕侧边引出的两条黑色折弯显示/触控 FPC 排线 (1:1 还原参考图最右侧屏幕伸出的两条黑排线!)
-  const dispFpcMat = new THREE.MeshStandardMaterial({ color: 0x141619, metalness: 0.25, roughness: 0.55, clippingPlanes });
-  const fpc1 = new THREE.BoxGeometry(16, 0.28, 6.5);
-  fpc1.translate(-L * 0.16, -0.35, W * 0.42);
-  const fpc2 = new THREE.BoxGeometry(19, 0.28, 7.8);
-  fpc2.translate(L * 0.12, -0.35, W * 0.42);
-  displayGroup.add(
-    new THREE.Mesh(fpc1, dispFpcMat),
-    new THREE.Mesh(fpc2, dispFpcMat),
-    createGoldB2BConnector(-L * 0.16, W * 0.46, -0.65, 6.2, 2.2, 0.45, clippingPlanes),
-    createGoldB2BConnector(L * 0.12, W * 0.46, -0.65, 7.5, 2.2, 0.45, clippingPlanes)
-  );
-
-  displayGroup.position.y = T - 0.65;
-  displayGroup.visible = false; // 默认隐藏以便无遮挡拖拽内部器件，爆炸模式或勾选前屏时平滑显现
+  // 严格定位在正面 Z=0 底侧（与背面 Z=T 的后盖/星环 Deco 相反）
+  displayGroup.position.y = 0;
+  displayGroup.visible = true; // 位于最底部 Z=0，不会遮挡从 +Z 背面俯视摆放内部器件
   group.add(displayGroup);
 
   disableRaycastRecursive(group);
@@ -505,6 +481,109 @@ export function createComponentNode(comp, options = {}) {
     cadEdges.scale.copy(mesh.scale);
     cadEdges.raycast = () => {};
     bodyGroup.add(mesh, cadEdges);
+  } else if (comp.type === 'cam_single') {
+    const baseH = H * 0.62;
+    const dx = Number(comp.opticalOffset?.dx ?? 0);
+    const dy = Number(comp.opticalOffset?.dy ?? 0);
+    const baseShape = createRoundedRectShape(L, W, 1.8);
+    bodyGroup.add(new THREE.Mesh(extrudeCadShape(baseShape, baseH, 0, 0.10), matDarkMetal));
+
+    // 顶部银色金属防抖屏蔽环框
+    const rimShape = createRoundedRectShape(L - 0.6, W - 0.6, 1.5);
+    const rimHole = createRoundedRectShape(L - 2.0, W - 2.0, 1.0);
+    rimShape.holes.push(rimHole);
+    bodyGroup.add(new THREE.Mesh(extrudeCadShape(rimShape, 0.25, baseH, 0.04), matSilverCNC));
+
+    const rSingle = Math.min(L * 0.36, W * 0.36, 5.6);
+    bodyGroup.add(buildOpticalLensUnit(dx, dy, baseH, H, rSingle));
+
+    // 侧出黑色短 FPC 排线 + 金手指 B2B 连接器
+    const fpcLen = Math.max(3.6, L * 0.28);
+    const fpcWid = Math.min(W * 0.46, 5.8);
+    const fpcGeo = new THREE.BoxGeometry(fpcLen, 0.32, fpcWid);
+    fpcGeo.translate(L / 2 + fpcLen * 0.35, 0.25, 0);
+    bodyGroup.add(
+      new THREE.Mesh(fpcGeo, matBlackFpc),
+      createGoldB2BConnector(L / 2 + fpcLen * 0.72, 0, 0.42, 2.0, fpcWid * 0.82, 0.42, clippingPlanes)
+    );
+
+    const fovGeo = new THREE.CylinderGeometry(rSingle * 1.65, rSingle * 0.75, 4.4, 24, 1, true);
+    fovGeo.translate(dx, H + 2.2, dy);
+    const fovMesh = new THREE.Mesh(
+      fovGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fovMesh.name = 'FOV_CONE';
+    fovMesh.visible = showFov;
+    fovMesh.raycast = () => {};
+    root.add(fovMesh);
+  } else if (comp.type === 'cam_main') {
+    const baseH = H * 0.62;
+    const dx = Number(comp.opticalOffset?.dx ?? -L * 0.08);
+    const dy = Number(comp.opticalOffset?.dy ?? 0);
+    const baseShape = createRoundedRectShape(L, W, 2.2);
+    bodyGroup.add(new THREE.Mesh(extrudeCadShape(baseShape, baseH, 0, 0.12), matDarkMetal));
+
+    const rMain = Math.min(L * 0.34, W * 0.38, 6.2);
+    bodyGroup.add(buildOpticalLensUnit(dx, dy, baseH, H, rMain));
+    bodyGroup.add(createGoldB2BConnector(L * 0.44, W * 0.25, 0.25, 2.2, 4.6, 0.42, clippingPlanes));
+
+    const fovGeo = new THREE.CylinderGeometry(rMain * 1.7, rMain * 0.75, 4.5, 24, 1, true);
+    fovGeo.translate(dx, H + 2.25, dy);
+    const fovMesh = new THREE.Mesh(
+      fovGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fovMesh.name = 'FOV_CONE';
+    fovMesh.visible = showFov;
+    fovMesh.raycast = () => {};
+    root.add(fovMesh);
+  } else if (comp.type === 'cam_tele') {
+    const baseH = H * 0.74;
+    const dx = Number(comp.opticalOffset?.dx ?? -L * 0.23);
+    const dy = Number(comp.opticalOffset?.dy ?? 0);
+    const bodyShape = createRoundedRectShape(L, W, 1.8);
+    bodyGroup.add(new THREE.Mesh(extrudeCadShape(bodyShape, baseH, 0, 0.12), matDarkMetal));
+
+    // 端头潜望棱镜光学入光筒 + 尾端长焦 CMOS 金属屏蔽盖
+    const rTele = Math.min(W * 0.42, 5.5);
+    bodyGroup.add(buildOpticalLensUnit(dx, dy, baseH, H, rTele));
+    const sensorCap = new THREE.BoxGeometry(L * 0.28, baseH * 0.22, W * 0.86);
+    sensorCap.translate(L * 0.32, baseH + baseH * 0.11, 0);
+    bodyGroup.add(new THREE.Mesh(sensorCap, matSilverCNC));
+    bodyGroup.add(createGoldB2BConnector(L * 0.45, 0, 0.25, 2.0, 5.2, 0.42, clippingPlanes));
+
+    const fovGeo = new THREE.CylinderGeometry(rTele * 1.4, rTele * 0.72, 4.5, 24, 1, true);
+    fovGeo.translate(dx, H + 2.25, dy);
+    const fovMesh = new THREE.Mesh(
+      fovGeo,
+      new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fovMesh.name = 'FOV_CONE';
+    fovMesh.visible = showFov;
+    fovMesh.raycast = () => {};
+    root.add(fovMesh);
+  } else if (comp.type === 'cam_ultra') {
+    const baseH = H * 0.64;
+    const dx = Number(comp.opticalOffset?.dx ?? 0);
+    const dy = Number(comp.opticalOffset?.dy ?? 0);
+    const baseShape = createRoundedRectShape(L, W, 1.8);
+    bodyGroup.add(new THREE.Mesh(extrudeCadShape(baseShape, baseH, 0, 0.10), matDarkMetal));
+
+    const rUltra = Math.min(L * 0.36, W * 0.36, 5.0);
+    bodyGroup.add(buildOpticalLensUnit(dx, dy, baseH, H, rUltra));
+    bodyGroup.add(createGoldB2BConnector(0, W * 0.44, 0.25, 4.4, 2.0, 0.40, clippingPlanes));
+
+    const fovGeo = new THREE.CylinderGeometry(rUltra * 2.1, rUltra * 0.75, 4.2, 24, 1, true);
+    fovGeo.translate(dx, H + 2.1, dy);
+    const fovMesh = new THREE.Mesh(
+      fovGeo,
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fovMesh.name = 'FOV_CONE';
+    fovMesh.visible = showFov;
+    fovMesh.raycast = () => {};
+    root.add(fovMesh);
   } else if (comp.type === 'cam_dual') {
     // 1. 纵置双摄连体 CNC 模组 + 安装螺丝耳 + 双排折弯黑色 FPC 排线 + B2B金手指 (1:1 还原参考图顶部双摄!)
     const bodyW = W * 0.74;
@@ -936,6 +1015,47 @@ export function createComponentNode(comp, options = {}) {
 
   root.add(outlineGroup, envGroup);
   root.add(createCsysTriad(Math.min(5.5, Math.min(L, W) * 0.32)));
+
+  // 主镜头光学中心发光准星标记 (支持绕光轴旋转与 Deco 孔位磁吸对齐)
+  const isCamModule = ['cam_single', 'cam_main', 'cam_tele', 'cam_ultra', 'cam_dual'].includes(comp.type);
+  if (isCamModule || comp.opticalOffset) {
+    const optDx = comp.opticalOffset ? Number(comp.opticalOffset.dx) || 0 : comp.type === 'cam_dual' ? -L * 0.22 : 0;
+    const optDy = comp.opticalOffset ? Number(comp.opticalOffset.dy) || 0 : comp.type === 'cam_dual' ? -W * 0.13 : 0;
+    const optGroup = new THREE.Group();
+    optGroup.name = 'OPTICAL_AXIS_MARKER';
+    const yMark = H + 0.16;
+
+    const ringGeo = new THREE.RingGeometry(1.35, 1.85, 28);
+    ringGeo.rotateX(-Math.PI / 2);
+    ringGeo.translate(optDx, yMark, optDy);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false
+    });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.renderOrder = 14;
+    ringMesh.raycast = () => {};
+
+    const crossPts = [
+      new THREE.Vector3(optDx - 2.8, yMark, optDy),
+      new THREE.Vector3(optDx + 2.8, yMark, optDy),
+      new THREE.Vector3(optDx, yMark, optDy - 2.8),
+      new THREE.Vector3(optDx, yMark, optDy + 2.8)
+    ];
+    const crossLine = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(crossPts),
+      new THREE.LineBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.9, depthTest: false })
+    );
+    crossLine.renderOrder = 15;
+    crossLine.raycast = () => {};
+
+    optGroup.add(ringMesh, crossLine);
+    root.add(optGroup);
+  }
 
   return root;
 }

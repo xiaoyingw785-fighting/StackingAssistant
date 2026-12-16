@@ -444,8 +444,19 @@ const server = http.createServer(async (req, res) => {
           };
         });
 
+      let bomTemplates = { defaultTemplateId: 'flagship-bar-10', templates: [] };
+      const bomPath = path.join(DATA_DIR, 'bom_templates.json');
+      if (fs.existsSync(bomPath)) {
+        try {
+          bomTemplates = JSON.parse(await fsp.readFile(bomPath, 'utf8'));
+        } catch {
+          // ignore malformed bom_templates.json
+        }
+      }
+
       sendJson(res, 200, {
         ...catalog,
+        bomTemplates,
         localModels: modelFiles,
         brepModels,
         isDesktopHost: process.env.STACKING_DESKTOP === '1',
@@ -455,16 +466,180 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 4. GET /api/schemes (List all local stacking schemes)
+    // 3b. GET & POST /api/bom-templates (Read or save custom Stacking BOM Completeness Templates)
+    if (pathname === '/api/bom-templates' && (req.method === 'GET' || req.method === 'POST')) {
+      const bomPath = path.join(DATA_DIR, 'bom_templates.json');
+      let store = { defaultTemplateId: 'flagship-bar-10', templates: [] };
+      if (fs.existsSync(bomPath)) {
+        try {
+          store = JSON.parse(await fsp.readFile(bomPath, 'utf8'));
+        } catch {
+          // fallback
+        }
+      }
+      if (req.method === 'GET') {
+        sendJson(res, 200, store);
+        return;
+      }
+      const body = await readBodyJson(req);
+      const tplId = safeId(body.id || `bom-tpl-${Date.now().toString(36)}`);
+      const newTpl = {
+        id: tplId,
+        name: String(body.name || `自定义堆叠清单 (${new Date().toLocaleDateString()})`),
+        description: String(body.description || '由当前装配方案提取保存的自定义模组齐套核查模板'),
+        items: Array.isArray(body.items) ? body.items : []
+      };
+      const idx = store.templates.findIndex((t) => t.id === tplId);
+      if (idx >= 0) store.templates[idx] = newTpl;
+      else store.templates.push(newTpl);
+      await fsp.writeFile(bomPath, JSON.stringify(store, null, 2), 'utf8');
+      sendJson(res, 200, { ok: true, template: newTpl, store });
+      return;
+    }
+
+    // 3c. GET & POST /api/projects (Manage Projects -> each Project owns multiple Schemes)
+    if (pathname === '/api/projects' && (req.method === 'GET' || req.method === 'POST')) {
+      const projectsPath = path.join(DATA_DIR, 'projects.json');
+      let store = {
+        defaultProjectId: 'proj_flagship_2026',
+        projects: [
+          {
+            id: 'proj_flagship_2026',
+            name: 'Project-Slim 旗舰机项目',
+            description: '默认旗舰直板机 & Mate60 星环四曲方案集',
+            phoneSpec: {
+              length: 151.0,
+              width: 75.6,
+              thickness: 8.3,
+              wallThickness: 1.8,
+              cornerRadius: 11.5,
+              backCoverThickness: 0.7,
+              screenStackThickness: 1.1
+            },
+            defaultBomTemplateId: 'flagship-bar-10',
+            createdAt: new Date().toISOString()
+          }
+        ]
+      };
+      if (fs.existsSync(projectsPath)) {
+        try {
+          store = JSON.parse(await fsp.readFile(projectsPath, 'utf8'));
+        } catch {
+          // fallback
+        }
+      }
+
+      if (req.method === 'GET') {
+        sendJson(res, 200, store);
+        return;
+      }
+
+      const body = await readBodyJson(req);
+      const projId = safeId(body.id || `proj_${Date.now().toString(36)}`);
+      const spec = body.phoneSpec || {};
+      const phoneSpec = {
+        length: Number(spec.length) || 160.0,
+        width: Number(spec.width) || 76.0,
+        thickness: Number(spec.thickness) || 8.2,
+        wallThickness: Number(spec.wallThickness) || 1.6,
+        cornerRadius: Number(spec.cornerRadius) || 10.5,
+        backCoverThickness: Number(spec.backCoverThickness) || 0.7,
+        screenStackThickness: Number(spec.screenStackThickness) || 1.1
+      };
+
+      const resolvedIdConstraint = body.idConstraint || body.initialIdConstraint || body.topSkeleton?.idConstraint || null;
+      const newProject = {
+        id: projId,
+        name: String(body.name || `新手机项目 ${store.projects.length + 1}`).trim(),
+        description: String(body.description || '').trim(),
+        phoneSpec,
+        topSkeleton: body.topSkeleton || {
+          sourceType: resolvedIdConstraint ? 'imported_or_preset' : 'parametric',
+          sourceFile: resolvedIdConstraint?.stepFile || null,
+          label: resolvedIdConstraint?.label || '项目 Top Skeleton',
+          idConstraint: resolvedIdConstraint
+        },
+        defaultBomTemplateId: body.defaultBomTemplateId || 'flagship-bar-10',
+        createdAt: new Date().toISOString()
+      };
+
+      const existingIdx = store.projects.findIndex((p) => p.id === projId);
+      if (existingIdx >= 0) store.projects[existingIdx] = newProject;
+      else store.projects.push(newProject);
+      await fsp.writeFile(projectsPath, JSON.stringify(store, null, 2), 'utf8');
+
+      // Automatically create the project's initial scheme inheriting the project's Top Skeleton & ID constraints
+      const initialSchemeId = safeId(`${projId}_s1_${Date.now().toString(36)}`);
+      const initialComponents = Array.isArray(body.initialComponents) ? body.initialComponents : [];
+      const initialScheme = {
+        id: initialSchemeId,
+        projectId: projId,
+        name: String(body.initialSchemeName || '方案1：初始基线架构').trim(),
+        baselineVersion: 'v1.0',
+        updatedAt: new Date().toISOString(),
+        phoneSpec,
+        ...(resolvedIdConstraint ? { idConstraint: resolvedIdConstraint } : {}),
+        keepouts: Array.isArray(body.initialKeepouts) ? body.initialKeepouts : [],
+        midframe: null, // 中框需等主要器件摆放完成之后再生成
+        components: initialComponents
+      };
+      await fsp.writeFile(
+        path.join(SCHEMES_DIR, `${initialSchemeId}.json`),
+        JSON.stringify(initialScheme, null, 2),
+        'utf8'
+      );
+
+      sendJson(res, 200, {
+        ok: true,
+        project: newProject,
+        initialScheme,
+        store
+      });
+      return;
+    }
+
+    // 3d. POST /api/projects/update-skeleton (Update active project's Top Skeleton from imported STEP/JSON)
+    if (req.method === 'POST' && pathname === '/api/projects/update-skeleton') {
+      const body = await readBodyJson(req);
+      const projId = safeId(body.projectId || 'proj_flagship_2026');
+      const projectsPath = path.join(DATA_DIR, 'projects.json');
+      if (!fs.existsSync(projectsPath)) {
+        sendJson(res, 404, { ok: false, error: 'projects.json 不存在' });
+        return;
+      }
+      const store = JSON.parse(await fsp.readFile(projectsPath, 'utf8'));
+      const proj = (store.projects || []).find((p) => p.id === projId);
+      if (!proj) {
+        sendJson(res, 404, { ok: false, error: `项目 ${projId} 不存在` });
+        return;
+      }
+      if (body.phoneSpec) proj.phoneSpec = body.phoneSpec;
+      proj.topSkeleton = {
+        sourceType: body.sourceType || 'imported',
+        sourceFile: body.sourceFile || null,
+        label: body.label || '已导入 Top Skeleton',
+        idConstraint: body.idConstraint || null,
+        updatedAt: new Date().toISOString()
+      };
+      await fsp.writeFile(projectsPath, JSON.stringify(store, null, 2), 'utf8');
+      sendJson(res, 200, { ok: true, project: proj, store });
+      return;
+    }
+
+    // 4. GET /api/schemes (List all local stacking schemes, optionally filtered by ?projectId=...)
     if (req.method === 'GET' && pathname === '/api/schemes') {
+      const filterProjectId = urlObj.searchParams.get('projectId') || '';
       const files = (await fsp.readdir(SCHEMES_DIR)).filter((f) => f.endsWith('.json'));
       const list = [];
       for (const file of files) {
         try {
           const raw = await fsp.readFile(path.join(SCHEMES_DIR, file), 'utf8');
           const s = JSON.parse(raw);
+          const pid = s.projectId || 'proj_flagship_2026';
+          if (filterProjectId && pid !== filterProjectId) continue;
           list.push({
             id: s.id || path.basename(file, '.json'),
+            projectId: pid,
             name: s.name || file,
             baselineVersion: s.baselineVersion || 'v1.0',
             updatedAt: s.updatedAt || null,
@@ -493,10 +668,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 6. POST /api/schemes (Save or branch scheme to local disk, preserving keepouts)
-    if (req.method === 'POST' && pathname === '/api/schemes') {
+    // 6. POST /api/schemes & PUT /api/schemes/:id (Save or branch scheme to local disk, preserving keepouts)
+    if (
+      (req.method === 'POST' && pathname === '/api/schemes') ||
+      (req.method === 'PUT' && pathname.startsWith('/api/schemes/'))
+    ) {
       const body = await readBodyJson(req);
-      const id = safeId(body.id || `scheme-${Date.now()}`);
+      const pathId = req.method === 'PUT' ? pathname.slice('/api/schemes/'.length) : '';
+      const id = safeId(pathId || body.id || `scheme-${Date.now()}`);
       const payload = {
         ...body,
         id,
@@ -676,6 +855,118 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // 9b. POST /api/id-constraint/upload & POST /api/id-constraint/import
+    if (
+      req.method === 'POST' &&
+      (pathname === '/api/id-constraint/upload' || pathname === '/api/id-constraint/import')
+    ) {
+      const isJsonImport =
+        pathname === '/api/id-constraint/import' &&
+        !String(req.headers['content-type'] || '').toLowerCase().includes('application/octet-stream');
+
+      let cleanName;
+      let rawBuf = null;
+
+      if (isJsonImport) {
+        const body = await readBodyJson(req);
+        const targetFile = body.filename || body.stepFile || body.stepFilename || '';
+        cleanName = path.basename(String(targetFile)).replace(/[^a-zA-Z0-9._-]/g, '_');
+      } else {
+        const rawFilename = urlObj.searchParams.get('filename') || `id-shell-${Date.now()}.step`;
+        cleanName = path.basename(rawFilename).replace(/[^a-zA-Z0-9._-]/g, '_');
+        rawBuf = await readBodyBuffer(req);
+      }
+
+      if (!cleanName || !/\.(step|stp|iges|igs|brep)$/i.test(cleanName)) {
+        sendJson(res, 400, {
+          ok: false,
+          error: '仅支持 .step / .stp / .iges / .igs / .brep 精确 B-Rep 几何文件'
+        });
+        return;
+      }
+
+      const ext = path.extname(cleanName);
+      const baseName = path.basename(cleanName, ext);
+      const glbFilename = `${baseName}.glb`;
+      const stepPath = path.join(BREP_DIR, cleanName);
+      const outputGlbPath = path.join(MODELS_DIR, glbFilename);
+
+      if (isJsonImport) {
+        if (!fs.existsSync(stepPath)) {
+          sendJson(res, 404, { ok: false, error: `ID 曲面 B-Rep 文件不存在: ${cleanName}` });
+          return;
+        }
+        suppressedModelFiles.set(glbFilename.toLowerCase(), Date.now() + 2500);
+      } else {
+        // Suppress BREP_DIR & MODELS_DIR watchers briefly for direct self-upload
+        suppressedBrepFiles.set(cleanName.toLowerCase(), Date.now() + 1500);
+        suppressedModelFiles.set(glbFilename.toLowerCase(), Date.now() + 2500);
+        await fsp.writeFile(stepPath, rawBuf);
+      }
+
+      const occtPayload = {
+        stepPath,
+        outputGlbPath,
+        shapeKey: cleanName,
+        linearDeflection: 0.015
+      };
+
+      try {
+        let { statusCode, data: conv } = await callOcctSidecar(
+          'POST',
+          '/occt/parse-id-step',
+          occtPayload,
+          45000
+        );
+
+        // Fallback to /occt/convert-step if /occt/parse-id-step is unavailable or returned non-OK
+        if (statusCode < 200 || statusCode >= 300 || conv.ok === false) {
+          const fallback = await callOcctSidecar(
+            'POST',
+            '/occt/convert-step',
+            occtPayload,
+            45000
+          );
+          statusCode = fallback.statusCode;
+          conv = fallback.data;
+        }
+
+        if (statusCode < 200 || statusCode >= 300 || conv.ok === false) {
+          sendJson(res, statusCode >= 400 ? statusCode : 500, {
+            ok: false,
+            stepFilename: cleanName,
+            error: conv.error || 'OCCT ID 曲面 STEP 解析与转换失败',
+            detail: conv
+          });
+          return;
+        }
+
+        const glbUrl = conv.glbUrl || `/models/${encodeURIComponent(glbFilename)}`;
+        sendJson(res, 200, {
+          ok: true,
+          stepFilename: cleanName,
+          glbUrl,
+          size_mm: conv.size_mm || null,
+          triangles: conv.triangles ?? null,
+          opticalAnchors: Array.isArray(conv.opticalAnchors) ? conv.opticalAnchors : [],
+          keySplines: Array.isArray(conv.keySplines)
+            ? conv.keySplines
+            : Array.isArray(conv.splines)
+              ? conv.splines
+              : [],
+          elapsedMs: conv.elapsedMs ?? null
+        });
+      } catch (err) {
+        sendJson(res, 503, {
+          ok: false,
+          stepFilename: cleanName,
+          error: 'OCCT 几何侧车解析不可用 (127.0.0.1:3081)',
+          detail: err.message
+        });
+      }
+      return;
+    }
+
     // 10. POST /api/creo/jump (Prepare 0.001 mm Jump-to-Creo contract + PTC Trail session)
     if (req.method === 'POST' && pathname === '/api/creo/jump') {
       const body = await readBodyJson(req);
@@ -792,6 +1083,80 @@ const server = http.createServer(async (req, res) => {
 
       const keepoutItems = rawKeepouts.map((k, idx) => formatKeepoutContractItem(k, idx));
 
+      let idConstraintContract = null;
+      let anchorCsvRows = [];
+      if (scheme.idConstraint && typeof scheme.idConstraint === 'object') {
+        const idc = scheme.idConstraint;
+        const zw = idc.zoneWalls || {};
+        const zoneWalls = {
+          backCover: mm3(zw.backCover, 0.7),
+          decoDome: mm3(zw.decoDome, 0.45),
+          sideFrame: mm3(zw.sideFrame, 1.6),
+          frontScreen: mm3(zw.frontScreen, 1.1)
+        };
+        const rawAnchors = Array.isArray(idc.opticalAnchors) ? idc.opticalAnchors : [];
+        const opticalAnchors = rawAnchors.map((a, idx) => {
+          const rawAnchorKey = String(a.id || `ANC_${idx + 1}`)
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]/g, '_');
+          const csys =
+            a.csys && String(a.csys).toUpperCase().startsWith('ANCHOR_')
+              ? String(a.csys).toUpperCase()
+              : `ANCHOR_${rawAnchorKey}`;
+          const xMm = mm3(a.x ?? a.cx, 0);
+          const yMm = mm3(a.y ?? a.cy, 0);
+          const zMm = mm3(a.z ?? a.z0 ?? 0, 0);
+          const radiusMm = mm3(a.radius ?? a.r, 0);
+          const boundCode = a.boundCode || null;
+          return {
+            id: a.id || `anchor_${idx + 1}`,
+            csys,
+            role: a.role || null,
+            label: a.label || a.name || a.id || '',
+            x_mm: xMm,
+            y_mm: yMm,
+            z_mm: zMm,
+            radius_mm: radiusMm,
+            boundCode,
+            locked: Boolean(boundCode)
+          };
+        });
+        const keySplines = Array.isArray(idc.keySplines)
+          ? idc.keySplines
+          : Array.isArray(idc.splines)
+            ? idc.splines
+            : [];
+
+        idConstraintContract = {
+          mode: idc.mode || null,
+          label: idc.label || null,
+          surfaceUrl: idc.surfaceUrl || null,
+          stepFile: idc.stepFile || null,
+          zoneWalls,
+          ...(idc.decoSpec ? { decoSpec: idc.decoSpec } : {}),
+          ...(idc.backCurveSpec ? { backCurveSpec: idc.backCurveSpec } : {}),
+          opticalAnchors,
+          keySplines
+        };
+
+        anchorCsvRows = opticalAnchors.map((anc) =>
+          [
+            anc.csys,
+            anc.boundCode || 'UNBOUND',
+            'id_design_team',
+            `id_anchor_${anc.role || 'optical'}`,
+            anc.x_mm.toFixed(3),
+            anc.y_mm.toFixed(3),
+            anc.z_mm.toFixed(3),
+            '0.00',
+            (anc.radius_mm * 2).toFixed(3),
+            (anc.radius_mm * 2).toFixed(3),
+            zoneWalls.decoDome.toFixed(3),
+            '0.000'
+          ].join(',')
+        );
+      }
+
       const contractObj = {
         contractType: 'CREO_TOP_SKELETON_SPATIAL_CONTRACT',
         precision_mm: 0.001,
@@ -802,6 +1167,7 @@ const server = http.createServer(async (req, res) => {
         phoneBoundary_mm: scheme.phoneSpec,
         spatialAudit: audit,
         tier2Audit,
+        ...(idConstraintContract ? { idConstraint: idConstraintContract } : {}),
         skeletonBindings: contractItems,
         keepouts: keepoutItems
       };
@@ -850,7 +1216,7 @@ const server = http.createServer(async (req, res) => {
       const csvPath = path.join(CONTRACTS_DIR, `creo_csys_${schemeId}_${nextVer}.csv`);
       await fsp.writeFile(
         csvPath,
-        '\uFEFF' + [csvHeader, ...componentCsvRows, ...keepoutCsvRows].join('\r\n'),
+        '\uFEFF' + [csvHeader, ...componentCsvRows, ...keepoutCsvRows, ...anchorCsvRows].join('\r\n'),
         'utf8'
       );
 

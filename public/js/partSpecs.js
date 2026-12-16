@@ -1,9 +1,48 @@
-// partSpecs.js - 异形手机器件的复合三维子体积定义 (供 3D 包络线框、非凸空间干涉检测与 2D 阶梯工程剖面共同使用)
+// partSpecs.js - 异形手机器件的复合三维子体积定义与主镜头光轴位姿换算
 // 局部坐标系约定 (以器件 cx, cy, z0 为原点):
 //   dx: 沿局部长度 X 偏移 (-L/2 .. +L/2)
 //   dy: 沿局部宽度 Y 偏移 (-W/2 .. +W/2)
 //   zRel: 距器件底面 z0 的高度偏移 (0 .. H)
 //   dl, dw, dh: 该子实体在局部 X, Y, Z 方向的毫米尺寸
+
+/**
+ * 计算带有 opticalOffset 的光学模组在世界坐标系下的主镜头光轴中心 (optX, optY)
+ */
+export function getWorldOpticalCenter(comp) {
+  if (!comp) return { optX: 0, optY: 0 };
+  if (!comp.opticalOffset) {
+    return { optX: Number(comp.cx) || 0, optY: Number(comp.cy) || 0 };
+  }
+  const rad = ((Number(comp.rotZ) || 0) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = Number(comp.opticalOffset.dx) || 0;
+  const dy = Number(comp.opticalOffset.dy) || 0;
+  return {
+    optX: Number(comp.cx) + dx * cos - dy * sin,
+    optY: Number(comp.cy) + dx * sin + dy * cos
+  };
+}
+
+/**
+ * 已知目标世界光轴中心 (optX, optY) 与旋转角 rotZ，反算器件几何中心 (cx, cy)
+ * 用于绕主镜头光轴原地旋转与 Deco 孔位磁吸对齐
+ */
+export function setPoseFromOpticalCenter(comp, optX, optY, rotZ = comp?.rotZ || 0) {
+  const rad = ((Number(rotZ) || 0) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = Number(comp?.opticalOffset?.dx) || 0;
+  const dy = Number(comp?.opticalOffset?.dy) || 0;
+  const cx = Number((Number(optX) - (dx * cos - dy * sin)).toFixed(3));
+  const cy = Number((Number(optY) - (dx * sin + dy * cos)).toFixed(3));
+  if (comp) {
+    comp.cx = cx;
+    comp.cy = cy;
+    comp.rotZ = Number(rotZ) || 0;
+  }
+  return { cx, cy, rotZ: Number(rotZ) || 0 };
+}
 
 export function getComponentSubSolids(comp) {
   const L = comp.l;
@@ -11,6 +50,43 @@ export function getComponentSubSolids(comp) {
   const H = comp.h;
 
   switch (comp.type) {
+    case 'cam_single': {
+      const dx = Number(comp.opticalOffset?.dx ?? 0);
+      const dy = Number(comp.opticalOffset?.dy ?? 0);
+      return [
+        { tag: '单摄VCM防抖底座', dx: 0, dy: 0, zRel: 0, dl: L, dw: W, dh: H * 0.62, color: '#334155' },
+        { tag: '单摄光学镜筒', dx, dy, zRel: H * 0.62, dl: Math.min(L * 0.78, 12.2), dw: Math.min(W * 0.78, 12.2), dh: H * 0.38, color: '#1e293b' },
+        { tag: '侧出FPC连接排线', dx: L * 0.56, dy: 0, zRel: 0.15, dl: Math.max(3.0, L * 0.24), dw: Math.min(W * 0.45, 5.5), dh: 0.55, color: '#18181b' }
+      ];
+    }
+
+    case 'cam_main': {
+      const dx = Number(comp.opticalOffset?.dx ?? -L * 0.08);
+      const dy = Number(comp.opticalOffset?.dy ?? 0);
+      return [
+        { tag: '主摄防抖金属底座', dx: 0, dy: 0, zRel: 0, dl: L, dw: W, dh: H * 0.62, color: '#334155' },
+        { tag: '可变光圈光学镜筒', dx, dy, zRel: H * 0.62, dl: Math.min(L * 0.72, 13.2), dw: Math.min(W * 0.78, 13.2), dh: H * 0.38, color: '#1e293b' }
+      ];
+    }
+
+    case 'cam_tele': {
+      const dx = Number(comp.opticalOffset?.dx ?? -L * 0.23);
+      const dy = Number(comp.opticalOffset?.dy ?? 0);
+      return [
+        { tag: '潜望棱镜与导轨腔体', dx: 0, dy: 0, zRel: 0, dl: L, dw: W, dh: H * 0.74, color: '#3b2f4a' },
+        { tag: '端头棱镜光学入光筒', dx, dy, zRel: H * 0.74, dl: Math.min(L * 0.44, 11.8), dw: Math.min(W * 0.86, 11.8), dh: H * 0.26, color: '#1e293b' }
+      ];
+    }
+
+    case 'cam_ultra': {
+      const dx = Number(comp.opticalOffset?.dx ?? 0);
+      const dy = Number(comp.opticalOffset?.dy ?? 0);
+      return [
+        { tag: '超广角模组底座', dx: 0, dy: 0, zRel: 0, dl: L, dw: W, dh: H * 0.64, color: '#164e63' },
+        { tag: '超广角光学镜筒', dx, dy, zRel: H * 0.64, dl: L * 0.76, dw: W * 0.76, dh: H * 0.36, color: '#0f172a' }
+      ];
+    }
+
     case 'cam_dual': {
       // 左侧不对称双摄 CNC 主体 + 右侧延伸出的双排黑色 L 型 FPC 排线与 B2B 插头
       const bodyW = W * 0.76;

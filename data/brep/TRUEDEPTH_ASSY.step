@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('StackingAssistant OpenCASCADE Multi-Solid B-Rep Assembly'),'2;1');
-FILE_NAME('TRUEDEPTH_ASSY.step','2026-12-14T07:41:53Z',('StackingAssistant OCCT Kernel'),('Smartphone MD Architecture'),'StackingAssistant STEP AP214 Generator v3.0','OpenCASCADE / PTC Creo Bridge','');
+FILE_NAME('TRUEDEPTH_ASSY.step','2026-12-15T14:50:59Z',('StackingAssistant OCCT Kernel'),('Smartphone MD Architecture'),'StackingAssistant STEP AP214 Generator v3.0','OpenCASCADE / PTC Creo Bridge','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;

@@ -1,0 +1,18 @@
+{
+  "id": "proj_mxovzoym_s1_mxovzoyn",
+  "projectId": "proj_mxovzoym",
+  "name": "方案1：初始基线架构",
+  "baselineVersion": "v1.0",
+  "updatedAt": "2026-12-15T15:59:08.831Z",
+  "phoneSpec": {
+    "length": 158,
+    "width": 75,
+    "thickness": 7.9,
+    "wallThickness": 1.6,
+    "cornerRadius": 10.5,
+    "backCoverThickness": 0.7,
+    "screenStackThickness": 1.1
+  },
+  "keepouts": [],
+  "components": []
+}
